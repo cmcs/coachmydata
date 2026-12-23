@@ -1,9 +1,14 @@
 # Google sign-in for your own server
 
-Outside development, CoachMyData signs people in with Google. You need your own
-OAuth client from Google Cloud: it's free and takes about ten minutes. You don't
-need this to try the app locally, because development uses the dev login (see the
-README's Quick start).
+Google sign-in is the recommended way to run CoachMyData, and you need it before
+opening your server to the internet or sharing it. Until it's set up, the server
+has one password for one athlete, which is only basic protection. You need your
+own OAuth client from Google Cloud: it's free and takes about ten minutes. You
+don't need this to try the app locally, because development uses the dev login
+(see the README's Quick start).
+
+Google only sends people back to an `https://` address with a real domain, so set
+up HTTPS first: [https.md](https.md).
 
 You'll need the address your site will have, e.g. `https://coach.example.com`
 (the `SITE_DOMAIN` in `.env`).
@@ -60,6 +65,11 @@ GOOGLE_CLIENT_SECRET=GOCSPX-...
 
 Restart the app (`docker compose up -d`). The login page now offers **Sign in
 with Google**.
+
+**Coming from the password?** It stops working and everyone is signed out. Sign in
+with the Google address you gave when you chose the password, and you get the same
+account with all its data. If you gave a different address, Google sign-in says you
+haven't been invited: empty the two settings and restart to get the password back.
 
 ## If it doesn't work
 

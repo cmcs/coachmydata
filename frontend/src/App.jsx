@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import Dashboard from './components/Dashboard';
 import LoginPage from './components/LoginPage';
 import SetupScreen from './components/SetupScreen';
+import BasicSignInWarning from './components/BasicSignInWarning';
 import { api } from './api';
 import './App.css';
 
@@ -42,9 +43,15 @@ function App() {
   }
 
   if (!user) return <LoginPage onLoggedIn={checkAuth} />;
-  if (needsSetup) return <SetupScreen user={user} onComplete={handleSetupComplete} onLogout={handleLogout} />;
 
-  return <Dashboard user={user} onLogout={handleLogout} />;
+  return (
+    <>
+      {user.sign_in === 'password' && <BasicSignInWarning plainHttp={user.plain_http} />}
+      {needsSetup
+        ? <SetupScreen user={user} onComplete={handleSetupComplete} onLogout={handleLogout} />
+        : <Dashboard user={user} onLogout={handleLogout} />}
+    </>
+  );
 }
 
 export default App;

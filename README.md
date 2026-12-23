@@ -58,7 +58,8 @@ star that project too.
 - Walks and hikes count as load on the legs, judged by distance on foot.
 
 **Platform**
-- Multiple athletes, signing in with Google, each with their own Garmin data.
+- Multiple athletes, signing in with Google, each with their own Garmin data. For
+  one athlete at home, a password is enough to start.
 - Works on phones and iPads, and can be added to the home screen.
 - Auto-sync: a home automation (Home Assistant, for example) can trigger a Garmin
   sync after a new wake-up or activity.
@@ -126,16 +127,25 @@ defaults to Sonnet, and the Free chat mode uses Gemini's free tier if you add a
 
 ### Running it for real
 
-To use it from your phone or share it with others, run it with Docker behind
-HTTPS:
+To use it from your phone, run it with Docker on a computer or server at home:
 
-1. `.env` as above, plus `SITE_DOMAIN` and Google sign-in:
-   [docs/google-sign-in.md](docs/google-sign-in.md).
-2. HTTPS through Caddy, for a public site or one only on your home network:
-   [docs/https.md](docs/https.md).
-3. `docker compose up -d --build`
+1. `.env` as above, plus `CADDYFILE=Caddyfile.http`
+2. `docker compose up -d --build`
+3. Open `http://<the server's address>` and choose a password.
 
-Data lives in `./data`; back it up.
+Data lives in `./data`; back it up. Forgotten the password? Delete
+`./data/password` and open the site again to choose a new one. That signs out
+every device, and your data stays.
+
+**This is basic protection, for one athlete on a home network.** Without HTTPS,
+others on the network could read what you send, passwords included. Whoever opens
+the site first, or first after a reset, chooses the password. Don't open the server
+to the internet like this. To do that, or to share it with others, set up:
+
+- **HTTPS** through Caddy, for a public site or one only on your home network:
+  [docs/https.md](docs/https.md)
+- **Google sign-in**, which replaces the password and lets you invite people:
+  [docs/google-sign-in.md](docs/google-sign-in.md)
 
 ## How it works
 
@@ -160,6 +170,7 @@ coachmydata/
 ├── backend/                  Flask API (Python 3.12)
 │   ├── app.py                routes, auth, sync, chat
 │   ├── models.py             app.db models (SQLAlchemy, migrated with Alembic)
+│   ├── password_login.py     the one password, on a server without Google sign-in
 │   ├── llm_client.py         picks anthropic_client / bedrock_client / gemini_client
 │   ├── mcp_tools.py          coach tool definitions
 │   ├── mcp_handler.py        coach tool handlers
@@ -186,7 +197,7 @@ coachmydata/
 ├── deploy/                   QNAP Container Station templates
 ├── start                     (re)start dev backend + frontend together
 ├── docker-compose.yml        app + Caddy
-├── Dockerfile, Dockerfile.caddy, Caddyfile, Caddyfile.route53
+├── Dockerfile, Dockerfile.caddy, Caddyfile, Caddyfile.route53, Caddyfile.http
 └── data/, data-dev/          databases and FIT files (not in git)
 ```
 
@@ -215,8 +226,8 @@ development only, `.env.dev` (see `.env.dev.example`). The main ones:
 | `CLAUDE_API_KEY`, `PLAN_MODEL` | Claude API key; model used for plan generation |
 | `ENCRYPTION_KEY` | encrypts stored Garmin passwords; keep it, never change it |
 | `FLASK_SECRET_KEY` | session cookies |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in ([guide](docs/google-sign-in.md)) |
-| `SITE_DOMAIN`, `CADDYFILE` | HTTPS through Caddy ([guide](docs/https.md)) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in ([guide](docs/google-sign-in.md)); empty = one password |
+| `SITE_DOMAIN`, `CADDYFILE` | HTTPS through Caddy, or plain HTTP at home ([guide](docs/https.md)) |
 | `GEMINI_API_KEY` | optional: Gemini's free tier for the Free chat mode and quick jobs |
 | `SYNC_HOOK_TOKEN`, `SYNC_HOOK_EMAIL` | sync hook for home automation; unset turns it off |
 

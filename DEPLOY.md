@@ -86,8 +86,10 @@ SYNC_HOOK_TOKEN=<generate: python3 -c "import secrets; print(secrets.token_urlsa
 SYNC_HOOK_EMAIL=<the app login the hook syncs>
 ```
 
-> **`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are required.** Without them the
-> app boots with `client_id=None` and Google sign-in fails at the first redirect.
+> **Keep `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set.** Without both, the app
+> falls back to one password (`backend/password_login.py`): on a server with one
+> account, the next visitor chooses it and gets that account; with several, nobody
+> can sign in.
 
 > **Do not set `FLASK_ENV` here.** Leaving it unset is what keeps session cookies
 > `Secure` and disables the local dev-login bypass (see `scripts/dev.sh` for that —

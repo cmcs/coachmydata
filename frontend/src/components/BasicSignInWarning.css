@@ -1,0 +1,14 @@
+.basic-sign-in-warning {
+  background: #FEF3C7;
+  border-bottom: 1px solid #FCD34D;
+  color: #78350F;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  padding: 0.6rem 1rem;
+  text-align: center;
+}
+
+.basic-sign-in-warning a {
+  color: inherit;
+  font-weight: 600;
+}

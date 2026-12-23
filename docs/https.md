@@ -3,7 +3,8 @@
 The Docker setup (`docker-compose.yml`) puts [Caddy](https://caddyserver.com/) in
 front of the app. Caddy gets and renews a free Let's Encrypt certificate for
 `SITE_DOMAIN` by itself. There are two ways it can prove to Let's Encrypt that
-the domain is yours; pick the one that fits how people will reach the site.
+the domain is yours; pick the one that fits how people will reach the site. To
+start without a domain, there's also plain HTTP for a home network.
 
 ## The default: a public site (`Caddyfile`)
 
@@ -45,6 +46,21 @@ project's own server uses:
 (Cloudflare, ...), add its plugin from <https://github.com/caddy-dns> to the
 `xcaddy build` line in `Dockerfile.caddy`, and copy `Caddyfile.route53` with that
 provider's `dns` line and settings.
+
+## No domain: plain HTTP at home (`Caddyfile.http`)
+
+The quickest start, for your home network only. In `.env`:
+
+```
+CADDYFILE=Caddyfile.http
+```
+
+Then `docker compose up -d --build` and open `http://<the server's address>`. The
+site is on port 80, and the app lets login cookies work without HTTPS.
+
+Nothing is encrypted on the way: others on the network could read what you send,
+your Garmin password included. Never forward port 80 to the internet with this.
+Google sign-in needs HTTPS, so change this setting when you move to it.
 
 ## Your own reverse proxy
 

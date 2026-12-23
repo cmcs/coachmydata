@@ -1,0 +1,15 @@
+# Caddy in front of the app over plain HTTP, on port 80: no domain and no
+# certificate. For your home network only: anything sent, passwords included,
+# can be read by others on the network. Never open port 80 to the internet with
+# this. The app sees CADDYFILE=Caddyfile.http in .env too, and lets login cookies
+# work without HTTPS. Google sign-in needs HTTPS: see docs/https.md.
+:80 {
+    # As in Caddyfile, without the HTTPS-only Strict-Transport-Security
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "DENY"
+        Content-Security-Policy "frame-ancestors 'none'"
+    }
+    reverse_proxy app:5001
+}

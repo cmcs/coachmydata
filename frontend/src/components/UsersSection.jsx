@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '../api';
+import { GOOGLE_GUIDE_URL } from './BasicSignInWarning';
 
 // Settings → Users, for admins: every account with what its data takes on disk,
 // the admin flag, deleting an account with all its data, and the invite list
@@ -188,6 +189,13 @@ function UsersSection({ me }) {
           </div>
 
           <h4 className="users-subhead">Invites</h4>
+          {me?.sign_in === 'password' ? (
+            <p className="settings-section-desc">
+              This server signs in with one password, for one athlete. To invite other people,{' '}
+              <a href={GOOGLE_GUIDE_URL} target="_blank" rel="noopener noreferrer">set up Google sign-in</a>.
+            </p>
+          ) : (
+          <>
           <p className="settings-section-desc">
             Only invited emails, and people who already have an account, can sign in. While your Google
             app is in Testing, add them as test users in Google Cloud too.
@@ -207,6 +215,8 @@ function UsersSection({ me }) {
               <button type="button" className="users-btn" onClick={() => revoke(i.email)}>Revoke</button>
             </div>
           ))}
+          </>
+          )}
         </>
       )}
     </section>

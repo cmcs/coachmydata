@@ -27,13 +27,18 @@ app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 # The largest upload is a food photo, resized in the browser to 1568 px (about 1-2 MB as base64)
 app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
 # IN_CONTAINER first: a leaked FLASK_ENV must never downgrade prod cookies to insecure.
-app.config['SESSION_COOKIE_SECURE'] = IN_CONTAINER or os.getenv('FLASK_ENV') != 'development'
+# The one way out is choosing the plain HTTP Caddyfile, for a home network (docs/https.md).
+PLAIN_HTTP = os.getenv('CADDYFILE') == 'Caddyfile.http'
+app.config['SESSION_COOKIE_SECURE'] = not PLAIN_HTTP and (
+    IN_CONTAINER or os.getenv('FLASK_ENV') != 'development')
 CORS(app, supports_credentials=True, origins=[
     'http://localhost:5173',
     'http://localhost:3000',
 ])
 
-# Google OAuth
+# Google OAuth. Without both settings, sign-in is one password (password_login.py)
+GOOGLE_ENABLED = bool((os.getenv('GOOGLE_CLIENT_ID') or '').strip()
+                      and (os.getenv('GOOGLE_CLIENT_SECRET') or '').strip())
 from authlib.integrations.flask_client import OAuth
 oauth = OAuth(app)
 oauth.register(
@@ -52,6 +57,7 @@ from garmin_sync import GarminSync
 from sync_start import start_sync
 import ai_usage
 import garmin_profile
+import password_login
 from paths import data_dir, garmin_db_for, garmin_dir_for
 
 # Initialize database (will be called on first request or explicitly)
@@ -104,12 +110,24 @@ if DEV_LOGIN_ENABLED:
 # Auth helpers
 # =============================================================================
 
+def sign_in_mode():
+    """'google', else 'dev' (the dev login), else 'password' (password_login.py)"""
+    if GOOGLE_ENABLED:
+        return 'google'
+    return 'dev' if DEV_LOGIN_ENABLED else 'password'
 
 
 def get_current_user():
     """Return the logged-in User or None."""
     user_id = session.get('user_id')
     if not user_id:
+        return None
+    # A password login lasts as long as that password: a reset signs out every
+    # device, and so does moving to Google
+    if sign_in_mode() == 'password':
+        if not session.get('password') or session['password'] != password_login.fingerprint():
+            return None
+    elif session.get('password'):
         return None
     db = SessionLocal()
     try:
@@ -140,6 +158,7 @@ def auth_me():
         'authenticated': True,
         'user': {'id': user.id, 'email': user.email, 'name': user.name,
                  'is_admin': bool(user.is_admin),
+                 'sign_in': sign_in_mode(), 'plain_http': PLAIN_HTTP,
                  **garmin_profile.summary(user.email)},
     })
 
@@ -184,6 +203,7 @@ def auth_google_callback():
         db.commit()
         db.refresh(user)
 
+        session.pop('password', None)  # from before the move to Google
         session['user_id'] = user.id
         session.permanent = True
         return redirect('/')
@@ -195,10 +215,54 @@ def auth_google_callback():
 def auth_config():
     """Public. Tells the SPA which sign-in affordances to render. In production
     this always reports dev_login: false — see DEV_LOGIN_ENABLED above."""
+    password = None
+    if sign_in_mode() == 'password':
+        ensure_db()
+        db = SessionLocal()
+        try:
+            password = password_login.status(db)
+        finally:
+            db.close()
     return jsonify({
+        'google': GOOGLE_ENABLED,
+        'password': password,
+        'plain_http': PLAIN_HTTP,
         'dev_login': DEV_LOGIN_ENABLED,
         'dev_login_email': DEV_LOGIN_EMAIL if DEV_LOGIN_ENABLED else None,
     })
+
+
+def _password_sign_in(action):
+    """Run a password_login action and sign its account in"""
+    if sign_in_mode() != 'password':
+        abort(404)
+    ensure_db()
+    db = SessionLocal()
+    try:
+        data = request.get_json(silent=True)
+        user = action(db, data if isinstance(data, dict) else {})
+        user.last_login = datetime.utcnow()
+        db.commit()
+        session.clear()
+        session['user_id'] = user.id
+        session['password'] = password_login.fingerprint()
+        session.permanent = True
+        return jsonify({'authenticated': True})
+    except password_login.PasswordError as e:
+        return jsonify({'error': str(e)}), e.status
+    finally:
+        db.close()
+
+
+@app.route('/api/auth/password', methods=['POST'])
+def auth_password():
+    return _password_sign_in(lambda db, data: password_login.sign_in(db, data.get('password')))
+
+
+@app.route('/api/auth/password/setup', methods=['POST'])
+def auth_password_setup():
+    return _password_sign_in(
+        lambda db, data: password_login.set_password(db, data.get('password'), data.get('email')))
 
 
 if DEV_LOGIN_ENABLED:
@@ -221,6 +285,7 @@ if DEV_LOGIN_ENABLED:
             db.commit()
             db.refresh(user)
 
+            session.pop('password', None)
             session['user_id'] = user.id
             session.permanent = True
             return jsonify({'authenticated': True,

@@ -21,14 +21,24 @@ export const api = {
   },
 
   // Tells the SPA which sign-in affordances to render. Always {dev_login: false}
-  // in production — see backend DEV_LOGIN_ENABLED.
+  // in production — see backend DEV_LOGIN_ENABLED. `password` is set when the
+  // server has no Google sign-in (backend password_login.py).
   async authConfig() {
     try {
       const res = await fetch(`${API_URL}/api/auth/config`, { credentials: 'include' });
-      return res.ok ? res.json() : { dev_login: false };
+      return res.ok ? res.json() : { dev_login: false, google: true };
     } catch {
-      return { dev_login: false };
+      return { dev_login: false, google: true };
     }
+  },
+
+  // Both throw with the server's message (wrong password, already set, ...)
+  passwordSignIn(password) {
+    return this.send('POST', '/api/auth/password', { password });
+  },
+
+  setPassword(password, email) {
+    return this.send('POST', '/api/auth/password/setup', { password, email });
   },
 
   async devLogin() {

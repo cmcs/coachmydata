@@ -125,3 +125,35 @@
   font-size: 13px;
   margin: -16px 0 20px;
 }
+
+/* The password form, on a server without Google sign-in */
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #ccc;
+  font-size: 13px;
+  text-align: left;
+}
+
+.login-field small {
+  color: #999;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.login-warning {
+  background: #2A2110;
+  border: 1px solid #78510F;
+  border-radius: 8px;
+  color: #FCD34D;
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 20px 0 0;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.login-warning a {
+  color: inherit;
+}
