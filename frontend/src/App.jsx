@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Dashboard from './components/Dashboard';
 import LoginPage from './components/LoginPage';
 import SetupScreen from './components/SetupScreen';
+import SyncingScreen from './components/SyncingScreen';
 import BasicSignInWarning from './components/BasicSignInWarning';
 import { api } from './api';
 import './App.css';
@@ -9,6 +10,8 @@ import './App.css';
 function App() {
   const [user, setUser] = useState(null);
   const [needsSetup, setNeedsSetup] = useState(false);
+  // The first Garmin sync's progress, until it's done or the athlete goes on in
+  const [firstSync, setFirstSync] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const checkAuth = async () => {
@@ -18,6 +21,7 @@ function App() {
         setUser(data.user);
         const setup = await api.getSetupStatus();
         setNeedsSetup(setup.needs_setup);
+        setFirstSync(setup.first_sync);
       }
     } catch (e) {}
     setLoading(false);
@@ -29,9 +33,14 @@ function App() {
     await api.authLogout();
     setUser(null);
     setNeedsSetup(false);
+    setFirstSync(false);
   };
 
-  const handleSetupComplete = () => setNeedsSetup(false);
+  const handleSetupComplete = () => {
+    setNeedsSetup(false);
+    setFirstSync(true);
+  };
+  const handleFirstSyncDone = useCallback(() => setFirstSync(false), []);
 
   if (loading) {
     return (
@@ -49,7 +58,9 @@ function App() {
       {user.sign_in === 'password' && <BasicSignInWarning plainHttp={user.plain_http} />}
       {needsSetup
         ? <SetupScreen user={user} onComplete={handleSetupComplete} onLogout={handleLogout} />
-        : <Dashboard user={user} onLogout={handleLogout} />}
+        : firstSync
+          ? <SyncingScreen onComplete={handleFirstSyncDone} />
+          : <Dashboard user={user} onLogout={handleLogout} />}
     </>
   );
 }

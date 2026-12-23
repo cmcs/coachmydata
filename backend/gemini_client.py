@@ -7,6 +7,7 @@ from google import genai
 from google.genai import types
 
 import ai_usage
+from ai_setup import NO_GEMINI_KEY, AISetupError, explained
 from llm_client import ResponseTruncated
 
 # Gemini's thinking counts against max_output_tokens. Callers size max_tokens
@@ -20,7 +21,7 @@ class GeminiClient:
     def __init__(self, model_id=None, timeout=None):
         api_key = os.getenv('GEMINI_API_KEY')
         if not api_key:
-            raise ValueError("GEMINI_API_KEY environment variable required")
+            raise AISetupError(NO_GEMINI_KEY)
 
         # timeout (seconds) per request, so a slow model fails fast and the
         # caller can fall back; None waits as long as the SDK does
@@ -29,6 +30,7 @@ class GeminiClient:
         self.model_id = model_id or os.getenv('GEMINI_MODEL', 'gemini-3.8-flash')
         self.model_lite = os.getenv('GEMINI_MODEL_LITE', 'gemini-2.5-flash')
 
+    @explained
     def converse_with_tool_handler(self, messages, tools, tool_handler,
                                    system_prompt=None, max_iterations=10,
                                    max_tokens=4096, model_id=None):

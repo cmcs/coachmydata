@@ -182,7 +182,7 @@ function ChatDrawer({ isOpen, onClose, initialMessage, onConsumeInitialMessage, 
       console.error('Chat error:', error);
       setMessages(prev => [...prev, {
         role: 'assistant',
-        content: 'Sorry, I encountered an error. Please try again.'
+        content: error.setup ? error.message : 'Sorry, I encountered an error. Please try again.'
       }]);
     } finally {
       setLoading(false);

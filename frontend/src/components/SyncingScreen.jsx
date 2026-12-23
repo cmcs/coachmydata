@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { api } from '../api';
 import './SyncingScreen.css';
 
+// The first Garmin sync, straight after connecting. Leaves for the Dashboard when
+// it's done, or earlier from the button once some data is in.
 function SyncingScreen({ onComplete }) {
   const [syncStatus, setSyncStatus] = useState({
     status: 'pending',
@@ -10,24 +12,31 @@ function SyncingScreen({ onComplete }) {
   });
 
   useEffect(() => {
-    // Poll sync status every 2 seconds
-    const interval = setInterval(async () => {
+    // Now, then every 2 seconds
+    const check = async () => {
       try {
         const status = await api.getSyncStatus();
         setSyncStatus(status);
 
         if (status.status === 'success') {
+          clearInterval(interval);
           // Wait a moment to show success, then complete
           setTimeout(() => {
             onComplete();
           }, 2000);
         } else if (status.status === 'failed') {
           clearInterval(interval);
+        } else if (!status.running) {
+          // Died without finishing (the server restarted): the Dashboard offers a new one
+          clearInterval(interval);
+          onComplete();
         }
       } catch (error) {
         console.error('Failed to get sync status:', error);
       }
-    }, 2000);
+    };
+    const interval = setInterval(check, 2000);
+    check();
 
     return () => clearInterval(interval);
   }, [onComplete]);
@@ -74,8 +83,8 @@ function SyncingScreen({ onComplete }) {
           {syncStatus.status === 'failed' ? (
             <div className="sync-error">
               <p><strong>Error:</strong> {syncStatus.error_message || 'Unknown error'}</p>
-              <button onClick={() => window.location.reload()} className="btn-retry">
-                Try Again
+              <button onClick={onComplete} className="btn-retry">
+                Open the app to try again
               </button>
             </div>
           ) : (
@@ -108,7 +117,16 @@ function SyncingScreen({ onComplete }) {
                 </p>
               </div>
 
-              {syncStatus.records_synced && (
+              {syncStatus.has_data && syncStatus.status !== 'success' && (
+                <>
+                  <button onClick={onComplete} className="btn-retry btn-open">Open the app now</button>
+                  <p className="syncing-note">
+                    The sync carries on. Reload the page later to see everything.
+                  </p>
+                </>
+              )}
+
+              {syncStatus.records_synced > 0 && (
                 <p className="records-count">
                   📊 {syncStatus.records_synced} activities synced
                 </p>

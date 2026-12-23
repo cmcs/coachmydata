@@ -151,3 +151,11 @@
   opacity: 0.9;
   font-size: 0.875rem;
 }
+
+.btn-open {
+  background: #667eea;
+}
+
+.btn-open:hover {
+  background: #5568d3;
+}

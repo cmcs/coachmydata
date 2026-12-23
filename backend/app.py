@@ -54,9 +54,10 @@ from database import init_db, get_db, SessionLocal, DATABASE_URL
 from models import User, UserSettings, SyncJob, Invite
 from crypto import encrypt_password
 from garmin_sync import GarminSync
-from sync_start import start_sync
+from sync_start import running_sync, start_sync
 import ai_usage
 import garmin_profile
+from ai_setup import AISetupError
 import password_login
 from paths import data_dir, garmin_db_for, garmin_dir_for
 
@@ -298,6 +299,24 @@ if DEV_LOGIN_ENABLED:
 # Setup & Sync Endpoints
 # =============================================================================
 
+def _has_garmin_data(user):
+    """Whether a sync has saved anything yet. garmin.db is there, with empty
+    tables, from the start of the first one"""
+    import sqlite3
+    path = garmin_db_for(user.email)
+    if not path.exists():
+        return False
+    try:
+        conn = sqlite3.connect(f'{path.as_uri()}?mode=ro', uri=True)
+        try:
+            return any(conn.execute(f'SELECT 1 FROM {table} LIMIT 1').fetchone()
+                       for table in ('activity', 'daily_summary'))
+        finally:
+            conn.close()
+    except sqlite3.Error:  # tables not made yet
+        return False
+
+
 @app.route('/api/setup/status', methods=['GET'])
 def setup_status():
     """Check if user has completed setup"""
@@ -307,14 +326,13 @@ def setup_status():
         user = require_auth()
         settings = db.query(UserSettings).filter(UserSettings.user_id == user.id).first()
 
-        has_data = False
-        if settings:
-            db_path = garmin_db_for(user.email)
-            has_data = db_path.exists()
+        has_data = settings is not None and _has_garmin_data(user)
 
         return jsonify({
             'needs_setup': settings is None or not settings.garmin_password_encrypted,
             'has_data': has_data,
+            # The progress screen shows until the first sync has saved something
+            'first_sync': not has_data and running_sync(db, user.id) is not None,
             'user': {
                 'email': user.email,
                 'name': user.name
@@ -397,7 +415,9 @@ def sync_status():
             'started_at': sync_job.started_at.isoformat() if sync_job.started_at else None,
             'completed_at': sync_job.completed_at.isoformat() if sync_job.completed_at else None,
             'error_message': sync_job.error_message,
-            'records_synced': sync_job.records_synced
+            'records_synced': sync_job.records_synced,
+            'running': running_sync(db, user.id) is not None,
+            'has_data': _has_garmin_data(user)
         })
     finally:
         db.close()
@@ -1164,6 +1184,9 @@ def chat():
                         'conversation_id': conversation.id,
                         'user': {'name': user.name, 'email': user.email}})
 
+    except AISetupError as e:
+        app.logger.warning('Chat: %s', e)
+        return jsonify({'error': str(e), 'setup': True}), 503
     except Exception as e:
         import traceback
         traceback.print_exc()

@@ -105,7 +105,12 @@ export const api = {
       credentials: 'include',
       body: JSON.stringify({ message, conversation_id: conversationId, mode })
     });
-    if (!res.ok) throw new Error('Failed to send message');
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      const err = new Error(body.error || 'Failed to send message');
+      err.setup = body.setup;  // no API key, or one that's refused: the message says what to fix
+      throw err;
+    }
     return res.json();
   },
 

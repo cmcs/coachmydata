@@ -16,6 +16,7 @@ import sys
 import anthropic
 
 import ai_usage
+from ai_setup import explained
 from llm_client import ResponseTruncated
 
 # Claude 5.x models think adaptively and that thinking counts against
@@ -102,6 +103,7 @@ class AnthropicClient:
         # the room the model has. Only what's used is billed
         self.plan_max_tokens = MAX_OUTPUT_TOKENS - THINKING_HEADROOM
 
+    @explained
     def converse_with_tool_handler(self, messages, tools, tool_handler,
                                    system_prompt=None, max_iterations=10,
                                    max_tokens=4096, model_id=None):

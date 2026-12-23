@@ -5,6 +5,7 @@ import boto3
 import json
 import os
 
+from ai_setup import explained
 from llm_client import ResponseTruncated
 
 
@@ -110,6 +111,7 @@ class BedrockClient:
             'content': [{'text': 'I apologize, but I reached the maximum number of tool calls. Please try rephrasing your question.'}]
         }
 
+    @explained
     def converse_with_tool_handler(self, messages, tools, tool_handler, system_prompt=None, max_iterations=10, max_tokens=4096, model_id=None):
         """
         Converse with automatic tool execution

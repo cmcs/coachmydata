@@ -64,8 +64,10 @@ function Dashboard({ user, onLogout }) {
     try {
       const data = await api.getDashboard();
       setDashboardData(data);
+      setError(null);
     } catch (err) {
-      setError('Failed to load dashboard');
+      // 404: nothing synced yet, said below with a Sync button
+      setError(err.status === 404 ? err.message : 'Failed to load dashboard');
       console.error(err);
     } finally {
       setLoading(false);
@@ -186,7 +188,7 @@ function Dashboard({ user, onLogout }) {
           {syncing && syncStatus ? (
             <>
               <p style={{color:'var(--text-secondary)'}}>Syncing Garmin data…</p>
-              <p style={{color:'var(--text-secondary)',fontSize:'0.9rem'}}>{syncStatus.progress_message || ''}</p>
+              <p style={{color:'var(--text-secondary)',fontSize:'0.9rem'}}>{syncStatus.message || ''}</p>
               <p style={{color:'var(--text-secondary)',fontSize:'0.85rem',opacity:0.7}}>Progress: {syncStatus.progress || 0}%</p>
             </>
           ) : (
