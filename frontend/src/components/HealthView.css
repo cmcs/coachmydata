@@ -1,0 +1,161 @@
+.health-view {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.health-header {
+  margin-bottom: 2rem;
+}
+
+.health-header h2 {
+  font-size: 1.875rem;
+  color: #111827;
+  margin: 0;
+}
+
+.health-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.health-card {
+  background: white;
+  border-radius: 1rem;
+  padding: 2rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  transition: transform 0.2s;
+}
+
+.health-card:hover {
+  transform: translateY(-2px);
+}
+
+.health-card-icon {
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.health-card-content {
+  flex: 1;
+}
+
+.health-card-label {
+  font-size: 0.875rem;
+  color: #6B7280;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+}
+
+.health-card-value {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: #667eea;
+}
+
+.health-card-sub {
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  color: #6B7280;
+}
+
+.health-trend-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+}
+
+.health-charts {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (min-width: 900px) {
+  .health-charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* An odd chart out spans the row rather than leaving a gap */
+  .health-charts > .vol-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Hovering or dragging along a chart marks that night on all of them;
+   vertical swipes still scroll the page */
+.health-svg {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+/* Legend keys shaped like the marks: a dot, a line, a dashed line, a band */
+.health-legend {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+.health-legend i.health-key-dot { border-radius: 50%; width: 0.5rem; height: 0.5rem; }
+.health-legend i.health-key-line { height: 2px; width: 0.9rem; vertical-align: 3px; }
+.health-legend i.health-key-dash { height: 0; width: 0.9rem; vertical-align: 3px; background: none !important; border-top: 2px dashed; }
+.health-legend i.health-key-band { border: 1px solid #C7D2FE; }
+
+@media (max-width: 768px) {
+  .health-view {
+    padding: 1rem;
+  }
+
+  .health-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .health-card {
+    padding: 1.5rem;
+  }
+
+  .health-card-icon {
+    font-size: 2.5rem;
+  }
+
+  .health-card-value {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .health-header h2 {
+    font-size: 1.375rem;
+  }
+}
+
+/* The weight chart's 1y / 5y / All switch, between the title and Ask */
+.health-span {
+  display: inline-flex;
+  margin-left: auto;
+  background: #F3F4F6;
+  border-radius: 999px;
+  padding: 0.15rem;
+  align-self: center;
+}
+
+.health-span button {
+  border: none;
+  background: none;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6B7280;
+  cursor: pointer;
+}
+
+.health-span button.active {
+  background: #fff;
+  color: #7C3AED;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}

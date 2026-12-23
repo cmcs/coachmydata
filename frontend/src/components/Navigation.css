@@ -1,0 +1,506 @@
+.app-header {
+  background: white;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  display: flex;
+  align-items: center;
+  padding: 0 2rem;
+  gap: 2rem;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.header-brand {
+  flex-shrink: 0;
+}
+
+.logo {
+  font-size: 1.25rem;
+  font-weight: bold;
+  color: #667eea;
+}
+
+.header-nav {
+  display: flex;
+  gap: 0.5rem;
+  flex: 1;
+  justify-content: center;
+}
+
+.nav-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  border: none;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #6B7280;
+  border-bottom: 3px solid transparent;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.nav-tab:hover {
+  color: #667eea;
+  background: rgba(102, 126, 234, 0.05);
+}
+
+.nav-tab.active {
+  color: #667eea;
+  border-bottom-color: #667eea;
+  font-weight: 600;
+}
+
+.nav-icon {
+  font-size: 1.125rem;
+}
+
+.nav-label {
+  white-space: nowrap;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.report-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #F3F4F6;
+  color: #374151;
+  border: 1px solid #D1D5DB;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+  white-space: nowrap;
+}
+
+.report-btn:hover:not(:disabled) {
+  background: #E5E7EB;
+  transform: translateY(-2px);
+}
+
+.report-btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.goals-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.goals-btn:hover {
+  transform: translateY(-2px);
+}
+
+.sync-btn-group {
+  position: relative;
+  display: flex;
+}
+
+.sync-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem 0 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s, opacity 0.2s;
+}
+
+.sync-btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.sync-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sync-dropdown-toggle {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: white;
+  border: none;
+  border-left: 1px solid rgba(255,255,255,0.3);
+  padding: 0.5rem 0.5rem;
+  border-radius: 0 0.5rem 0.5rem 0;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.sync-dropdown-toggle:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.sync-dropdown-toggle:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sync-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  background: white;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  min-width: 180px;
+  z-index: 200;
+  overflow: hidden;
+}
+
+.sync-dropdown-menu button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 0.625rem 1rem;
+  text-align: left;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #1F2937;
+}
+
+.sync-dropdown-menu button:hover {
+  background: #F3F4F6;
+}
+
+.sync-dropdown-menu button + button {
+  border-top: 1px solid #E5E7EB;
+}
+
+.sync-option-desc {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: #6B7280;
+  margin-top: 2px;
+}
+
+.settings-btn {
+  background: transparent;
+  border: none;
+  font-size: 1.25rem;
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  transition: background 0.2s;
+}
+
+.settings-btn:hover {
+  background: rgba(102, 126, 234, 0.1);
+}
+
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid #E5E7EB;
+}
+
+.logout-btn {
+  background: transparent;
+  border: 1px solid #E5E7EB;
+  border-radius: 0.5rem;
+  color: #6B7280;
+  cursor: pointer;
+  font-size: 0.8rem;
+  padding: 0.375rem 0.75rem;
+  transition: background 0.15s, color 0.15s;
+}
+
+.logout-btn:hover {
+  background: #FEE2E2;
+  border-color: #FCA5A5;
+  color: #DC2626;
+}
+
+.compact-only,
+.bottom-nav {
+  display: none;
+}
+
+.account-menu-wrap {
+  position: relative;
+}
+
+.account-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  background: white;
+  border-radius: 0.75rem;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+  min-width: 230px;
+  z-index: 200;
+  overflow: hidden;
+}
+
+.account-menu-name {
+  padding: 0.75rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #6B7280;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.account-menu button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: none;
+  border: none;
+  padding: 0.875rem 1rem;
+  text-align: left;
+  cursor: pointer;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #1F2937;
+}
+
+.account-menu button + button {
+  border-top: 1px solid #F3F4F6;
+}
+
+.account-menu button:hover:not(:disabled),
+.account-menu button:active:not(:disabled) {
+  background: #F3F4F6;
+}
+
+.account-menu button:disabled {
+  opacity: 0.6;
+}
+
+.account-menu .account-menu-logout {
+  color: #DC2626;
+}
+
+.sync-spin {
+  display: inline-block;
+  animation: spin 1.2s linear infinite;
+}
+
+/* iPad and narrower: fold the header actions into the account menu */
+@media (max-width: 1280px) {
+  .app-header {
+    padding: 0 1rem;
+    gap: 1rem;
+  }
+
+  .header-actions .desktop-only {
+    display: none;
+  }
+
+  .header-actions .compact-only {
+    display: block;
+  }
+
+  .sync-btn {
+    border-radius: 0.5rem;
+  }
+}
+
+@media (max-width: 1024px) {
+  .logo-text {
+    display: none;
+  }
+
+  .header-nav {
+    gap: 0.25rem;
+  }
+
+  .nav-tab {
+    padding: 1rem 0.875rem;
+  }
+}
+
+/* Phone: tabs (and the coach) move to a bottom bar within thumb reach */
+@media (max-width: 768px) {
+  .app-header {
+    padding: 0.5rem 1rem;
+    padding-top: calc(0.5rem + env(safe-area-inset-top));
+    justify-content: space-between;
+  }
+
+  .logo-text {
+    display: inline;
+  }
+
+  .header-nav {
+    display: none;
+  }
+
+  .sync-btn {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .bottom-nav {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 900;
+    background: rgba(255, 255, 255, 0.97);
+    border-top: 1px solid #E5E7EB;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .bottom-tab {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.125rem;
+    background: none;
+    border: none;
+    padding: 0.5rem 0 0.375rem;
+    min-height: 3.5rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    color: #6B7280;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .bottom-tab-icon {
+    font-size: 1.375rem;
+    line-height: 1.2;
+    filter: grayscale(0.6);
+    opacity: 0.75;
+  }
+
+  .bottom-tab.active {
+    color: #667eea;
+  }
+
+  .bottom-tab.active .bottom-tab-icon {
+    filter: none;
+    opacity: 1;
+  }
+
+  .bottom-tab.coach {
+    color: #764ba2;
+  }
+
+  .bottom-tab.coach .bottom-tab-icon {
+    filter: none;
+    opacity: 1;
+  }
+}
+
+@media (max-width: 360px) {
+  .logo-text,
+  .sync-label {
+    display: none;
+  }
+}
+
+/* Garmin Connect picture + badge level (top-right) */
+.avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.avatar-small {
+  width: 2rem;
+  height: 2rem;
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+.avatar-level {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.45rem;
+  width: 1.15rem;
+  height: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.avatar-level svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Garmin's level green; the white edge keeps it clear of the photo */
+.avatar-level polygon {
+  fill: #007838;
+  stroke: white;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.avatar-level span {
+  position: relative;
+}
+
+.account-btn {
+  padding: 0;
+}

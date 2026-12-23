@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# (Re)start the dev backend (scripts/dev.sh, port 5001) and Vite frontend
+# (port 5173) together. Servers this checkout already has running on those ports
+# are stopped first; anything else on them is left alone and the script stops.
+# Ctrl-C stops both.
+set -euo pipefail
+# Physical path: lsof reports processes' folders without symlinks
+ROOT="$(cd "$(dirname "$0")" && pwd -P)"
+
+BACKEND_PORT=5001
+FRONTEND_PORT=5173
+
+# The working folder of a process, so we only stop our own servers
+cwd_of() { lsof -a -p "$1" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p'; }
+
+stop_port() {
+  local port=$1 name=$2 pids pid dir
+  pids=$(lsof -ti "tcp:$port" -sTCP:LISTEN 2>/dev/null || true)
+  [ -z "$pids" ] && return 0
+  for pid in $pids; do
+    dir=$(cwd_of "$pid")
+    case "$dir" in
+      "$ROOT"|"$ROOT"/*) ;;
+      *)
+        echo "port $port is in use by another program (pid $pid, running in ${dir:-an unknown folder})." >&2
+        echo "Stop it, or free the port, and run ./start again." >&2
+        exit 1
+        ;;
+    esac
+  done
+  echo "stopping $name on :$port (pid $(echo $pids))"
+  kill $pids 2>/dev/null || true
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    lsof -ti "tcp:$port" -sTCP:LISTEN >/dev/null 2>&1 || return 0
+    sleep 0.5
+  done
+  echo "$name didn't stop, killing"
+  kill -9 $(lsof -ti "tcp:$port" -sTCP:LISTEN 2>/dev/null) 2>/dev/null || true
+}
+
+stop_port "$BACKEND_PORT" backend
+stop_port "$FRONTEND_PORT" frontend
+
+[ -d "$ROOT/frontend/node_modules" ] || (cd "$ROOT/frontend" && npm install)
+
+cleanup() {
+  trap - EXIT INT TERM
+  echo
+  stop_port "$BACKEND_PORT" backend
+  stop_port "$FRONTEND_PORT" frontend
+}
+trap cleanup EXIT INT TERM
+
+"$ROOT/scripts/dev.sh" 2>&1 | sed -u 's/^/[backend]  /' &
+(cd "$ROOT/frontend" && FORCE_COLOR=1 npm run dev) 2>&1 | sed -u 's/^/[frontend] /' &
+
+wait

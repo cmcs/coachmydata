@@ -1,0 +1,27 @@
+# Caddy in front of the app for a site that's only reachable on your home
+# network: the certificate comes through a DNS challenge on AWS Route53, so no
+# ports need to be open to the internet. Needs SITE_DOMAIN and AWS keys that
+# can edit the domain's DNS (in .env), and the route53 plugin that
+# Dockerfile.caddy builds in. See docs/https.md.
+{
+    servers {
+        protocols h1 h2
+    }
+}
+
+{$SITE_DOMAIN} {
+    # Browser hardening. No Content-Security-Policy beyond framing yet: the map
+    # (MapLibre, OpenFreeMap tiles) and Garmin's avatar images would need
+    # testing against one
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "DENY"
+        Content-Security-Policy "frame-ancestors 'none'"
+    }
+    reverse_proxy app:5001
+    tls {
+        dns route53
+    }
+}

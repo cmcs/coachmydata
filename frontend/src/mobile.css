@@ -1,0 +1,21 @@
+/* App-wide touch-screen fixes */
+
+/* Nothing should ever make the page wider than the screen: on a phone that
+   lets the whole page pan sideways, and a swipe from the edge goes Back. */
+html,
+body {
+  overflow-x: clip;
+}
+
+@media (max-width: 768px) {
+  /* Anything under 16px makes iOS Safari zoom in when a field gets focus */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+button {
+  touch-action: manipulation;
+}

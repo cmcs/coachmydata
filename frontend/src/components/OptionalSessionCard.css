@@ -1,0 +1,425 @@
+.optional-card {
+  margin-top: 1rem;
+  border: 1.5px dashed #C7CCF5;
+  background: linear-gradient(180deg, #FAFAFF 0%, #FFFFFF 100%);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  min-width: 0;
+}
+
+.optional-card.done {
+  border-style: solid;
+  border-color: #A7F3D0;
+  background: #F7FEFB;
+}
+
+.optional-card.busy {
+  opacity: 0.6;
+}
+
+.optional-card.loading,
+.optional-card.quiet {
+  font-size: 0.85rem;
+  color: #6B7280;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.optional-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #C7CCF5;
+  border-top-color: #667eea;
+  border-radius: 50%;
+  animation: optional-spin 0.9s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes optional-spin {
+  to { transform: rotate(360deg); }
+}
+
+.optional-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.optional-head strong {
+  font-size: 0.98rem;
+  color: #111827;
+}
+
+.optional-meta {
+  font-size: 0.8rem;
+  color: #6B7280;
+  white-space: nowrap;
+}
+
+.optional-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  background: #EEF0FB;
+  color: #667eea;
+}
+
+.optional-pill.done {
+  background: #ECFDF5;
+  color: #047857;
+}
+
+.optional-why {
+  font-size: 0.85rem;
+  color: #374151;
+  margin: 0.45rem 0 0.7rem;
+  line-height: 1.5;
+}
+
+.optional-goal {
+  display: inline-block;
+  font-size: 0.82rem;
+  color: #047857;
+  background: #ECFDF5;
+  border-radius: 0.4rem;
+  padding: 0.2rem 0.55rem;
+  margin: -0.3rem 0 0.7rem;
+}
+
+.optional-exercises {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.optional-exercises th {
+  text-align: left;
+  color: #9CA3AF;
+  font-weight: 600;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.25rem 0.4rem;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.optional-exercises td {
+  padding: 0.4rem;
+  border-bottom: 1px solid #F3F4F6;
+  vertical-align: top;
+}
+
+.optional-exercises td.num {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.optional-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.optional-actions button {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.38rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid #E5E7EB;
+  background: #FFFFFF;
+  color: #374151;
+  cursor: pointer;
+}
+
+.optional-actions button:hover:not(:disabled) {
+  border-color: #667eea;
+  color: #667eea;
+}
+
+.optional-actions button.primary {
+  background: #667eea;
+  border-color: #667eea;
+  color: #FFFFFF;
+}
+
+.optional-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.optional-sent {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #047857;
+}
+
+.optional-error {
+  font-size: 0.78rem;
+  color: #B91C1C;
+  margin-top: 0.4rem;
+}
+
+@media (max-width: 480px) {
+  .optional-exercises {
+    font-size: 0.8rem;
+  }
+}
+
+/* How to do a variant Garmin has no name for, under the exercise */
+.optional-note {
+  font-size: 0.78rem;
+  color: #6B7280;
+  margin-top: 0.15rem;
+}
+
+/* Ticking off each exercise; all ticked marks the session done */
+.optional-exercises .tick {
+  width: 1.6rem;
+  padding-right: 0;
+  text-align: right;
+}
+
+.optional-exercises th.tick {
+  font-size: 0.85rem;
+  padding-right: 0.15rem;
+}
+
+.optional-exercises td.tick input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0.05rem 0 0;
+  accent-color: #10B981;
+  cursor: pointer;
+}
+
+.optional-exercises tr.ticked td:not(.tick) {
+  color: #9CA3AF;
+}
+
+/* The coach's note once everything is ticked */
+.optional-analysis {
+  font-size: 0.85rem;
+  color: #065F46;
+  background: #ECFDF5;
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  margin-top: 0.75rem;
+  line-height: 1.5;
+}
+
+.optional-analysis.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #6B7280;
+  background: #F9FAFB;
+}
+
+.optional-reasons > span {
+  font-size: 0.8rem;
+  color: #6B7280;
+}
+
+.optional-actions button.link {
+  border: none;
+  background: none;
+  color: #6B7280;
+  padding-left: 0.25rem;
+}
+
+/* Tap an exercise name for how to do it (ExerciseGuide.jsx) */
+.optional-exercises .exercise-name {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-bottom: 1px dotted #9CA3AF;
+}
+
+.optional-exercises .exercise-name:hover,
+.optional-exercises .exercise-name.open {
+  color: #667eea;
+  border-bottom-color: #667eea;
+}
+
+.optional-exercises tr.guide-open td {
+  border-bottom: 0;
+}
+
+.optional-exercises tr.guide-row td {
+  padding-top: 0;
+}
+
+.exercise-guide {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 14px;
+  margin: 2px 0 6px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #E5E7EB;
+  border-radius: 0.7rem;
+  box-shadow: 0 6px 20px rgba(17, 24, 39, 0.10);
+}
+
+.exercise-guide.no-picture,
+.exercise-guide.muted {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.exercise-guide.muted {
+  color: #6B7280;
+  font-size: 0.82rem;
+}
+
+.guide-frames {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: #F3F4F6;
+  cursor: pointer;
+}
+
+.guide-frames img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity 0.25s;
+}
+
+.guide-frame-label {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.7rem;
+}
+
+.guide-cues {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.84rem;
+  color: #374151;
+}
+
+.guide-cues li {
+  margin-bottom: 3px;
+}
+
+.guide-watch {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: #B45309;
+}
+
+.guide-source {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: #9CA3AF;
+}
+
+.guide-source a {
+  color: inherit;
+}
+
+.guide-ask {
+  margin-top: 10px;
+}
+
+.guide-ask form {
+  display: flex;
+  gap: 6px;
+}
+
+.guide-ask input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid #D1D5DB;
+  border-radius: 0.45rem;
+  font: inherit;
+  font-size: 0.82rem;
+  color: #111827;
+  background: #fff;
+}
+
+.guide-ask button[type="submit"] {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 0.45rem;
+  background: #667eea;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.guide-ask button[type="submit"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.guide-answer {
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 0.5rem;
+  background: #EEF2FF;
+  color: #1F2937;
+  font-size: 0.82rem;
+}
+
+.guide-answer.error {
+  background: #FEF2F2;
+  color: #991B1B;
+}
+
+.guide-answer-q {
+  margin-bottom: 3px;
+  color: #6B7280;
+  font-style: italic;
+}
+
+.guide-to-chat {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #667eea;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .exercise-guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* "· ticked 23 Nov" after the last time's sets */
+.optional-last-source {
+  color: #9CA3AF;
+  font-size: 0.8em;
+  white-space: nowrap;
+}

@@ -1,0 +1,3 @@
+[submodule "garmin-givemydata"]
+	path = garmin-givemydata
+	url = https://github.com/cmcs/garmin-givemydata-upstream.git

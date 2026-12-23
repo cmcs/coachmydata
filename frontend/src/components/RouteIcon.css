@@ -1,0 +1,34 @@
+.route-icon {
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(102, 126, 234, 0.2);
+  border-radius: 0.625rem;
+  box-shadow: 0 1px 2px rgba(30, 41, 59, 0.06);
+}
+
+.route-icon-halo {
+  fill: none;
+  stroke: rgba(90, 103, 216, 0.14);
+  stroke-width: 13;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.route-icon-track {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.route-icon-start {
+  fill: #22c55e;
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.route-icon-finish {
+  fill: #fff;
+  stroke: #5a67d8;
+  stroke-width: 3.5;
+}

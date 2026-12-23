@@ -1,0 +1,64 @@
+# Production app definition for a QNAP NAS (Container Station). Copy it to
+# deploy/<host>-compose.yml (not committed), replace <DEPLOY_BASE> with
+# DEPLOY_BASE from deploy/prod.env and <CADDY_LAN_IP> with Caddy's LAN
+# address, then paste it into Container Station → Applications → Create,
+# application name "coachmydata".
+#
+# Nothing is built here: scripts/deploy-prod.sh builds the two images on the
+# NAS first and then recreates this app with them.
+#
+# Caddy gets its own LAN address on an ipvlan network, because QTS's own admin
+# UI already holds port 443 on the NAS's address. That network is created once
+# by hand (your LAN's subnet and gateway):
+#   docker network create -d ipvlan --subnet <SUBNET> --gateway <GATEWAY> \
+#     --ip-range <CADDY_LAN_IP>/32 -o parent=qvs0 -o ipvlan_mode=l2 lan-ipvlan
+# (Container Station's own qnet networks didn't pass traffic.) An ipvlan
+# address can't be reached from the NAS itself, only from the rest of the LAN.
+#
+# Memory limit: set 2048 MB in the app's resource settings. Container Station
+# keeps limits in its own docker-compose.resource.yml and warns about
+# mem_limit in this file, so there is none here.
+
+services:
+  app:
+    image: coachmydata-app:latest
+    expose:
+      - "5001"
+    volumes:
+      - <DEPLOY_BASE>/data:/app/data
+    env_file:
+      - <DEPLOY_BASE>/.env
+    environment:
+      - DATABASE_URL=sqlite:////app/data/app.db
+    restart: unless-stopped
+    # tini as PID 1 reaps orphaned Chromium children from Garmin syncs
+    init: true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  caddy:
+    image: coachmydata-caddy:latest
+    volumes:
+      - <DEPLOY_BASE>/Caddyfile:/etc/caddy/Caddyfile:ro
+      - <DEPLOY_BASE>/caddy/data:/data
+      - <DEPLOY_BASE>/caddy/config:/config
+    env_file:
+      - <DEPLOY_BASE>/.env
+    networks:
+      default: {}
+      lan:
+        ipv4_address: <CADDY_LAN_IP>
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+networks:
+  lan:
+    name: lan-ipvlan
+    external: true

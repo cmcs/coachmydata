@@ -1,0 +1,27 @@
+.shoe-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.shoe-picker select {
+  font: inherit;
+  font-size: 0.8125rem;
+  color: #374151;
+  background: white;
+  border: 1px solid #D1D5DB;
+  border-radius: 0.4rem;
+  padding: 0.25rem 0.4rem;
+  width: 100%;
+  max-width: 11rem;
+}
+
+.shoe-picker small {
+  font-size: 0.75rem;
+  color: #6B7280;
+}
+
+.shoe-picker .shoe-error {
+  color: #B91C1C;
+}

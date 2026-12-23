@@ -1,0 +1,34 @@
+# garmin-givemydata's own packages, which the Garmin sync needs (seleniumbase, ...)
+-r ../garmin-givemydata/requirements.txt
+
+# Web Framework
+Flask==3.1.3
+Flask-CORS==6.0.5
+
+# Database
+SQLAlchemy==2.0.23
+
+# AWS
+boto3==1.34.0
+
+# Claude API (anthropic_client.py when LLM_PROVIDER=anthropic)
+anthropic>=1.11.0
+
+# Utilities
+python-dotenv==1.2.4
+cryptography>=44.0.2
+
+# Auth
+authlib==1.9.11
+alembic==1.16.5
+
+# Garmin (garmin_workout.py's garminconnect fallback path; weather_enrichment.py's optional import;
+# gemini_client.py when LLM_PROVIDER=gemini)
+garminconnect>=0.3.22  # strength exercise catalog (strength.py); 0.3.22 sends workout weights in kg, not x1000
+requests>=2.31
+google-genai>=1.0
+
+# Development
+pytest==9.1.1
+black==26.12.0
+gunicorn==27.0.1  # the production server (start.sh); dev runs app.py

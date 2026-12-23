@@ -1,0 +1,323 @@
+.this-week-plan {
+  background: white;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.this-week-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.this-week-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.this-week-header h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  color: #111827;
+}
+
+.week-date-label {
+  font-size: 0.75rem;
+  color: #6B7280;
+  font-weight: 500;
+}
+
+.week-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  column-gap: 0.5rem;
+}
+
+.progress-count {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #667eea;
+}
+
+.progress-label {
+  font-size: 0.875rem;
+  color: #6B7280;
+}
+
+.progress-km {
+  flex-basis: 100%;
+  text-align: right;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.week-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.plan-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: #F9FAFB;
+  transition: all 0.2s;
+}
+
+.plan-item.completed {
+  background: #D1FAE5;
+  border-left: 3px solid #10B981;
+}
+
+.plan-item.missed {
+  background: #FEE2E2;
+  border-left: 3px solid #EF4444;
+}
+
+.plan-item.today {
+  background: #DBEAFE;
+  border-left: 3px solid #3B82F6;
+}
+
+/* Once today's run is done, it reads as done rather than still to do. */
+.plan-item.today.completed {
+  background: #D1FAE5;
+  border-left-color: #10B981;
+}
+
+.plan-item-day {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #6B7280;
+  min-width: 2.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.today-indicator {
+  font-size: 0.5rem;
+  color: #3B82F6;
+}
+
+.plan-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.plan-item-content {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.plan-item-actuals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #065F46;
+}
+
+.planned-distance {
+  text-decoration: line-through;
+  color: #9CA3AF;
+  font-weight: 500;
+}
+
+.plan-item-feedback {
+  font-size: 0.75rem;
+  color: #374151;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.plan-item-intervals {
+  font-size: 0.75rem;
+  color: #666;
+  font-weight: 600;
+  margin-top: 0.25rem;
+}
+
+.plan-item-type {
+  font-weight: 600;
+  color: #111827;
+  text-transform: capitalize;
+  font-size: 0.875rem;
+}
+
+.plan-item-distance {
+  font-size: 0.875rem;
+  color: #6B7280;
+}
+
+.plan-item-status {
+  display: flex;
+  align-items: flex-start;
+  padding-top: 0.1rem;
+}
+
+.status-icon {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.status-icon.completed {
+  color: #10B981;
+}
+
+.status-icon.missed {
+  color: #EF4444;
+}
+
+.status-icon.pending {
+  color: #D1D5DB;
+}
+
+/* ── Skipped / adjusted sessions ─────────────────────────── */
+
+.plan-item.skipped {
+  background: #FEF3C7;
+  border-left: 3px solid #D97706;
+}
+
+.status-icon.skipped {
+  color: #D97706;
+}
+
+.plan-item-note {
+  font-size: 0.75rem;
+  color: #4338CA;
+  line-height: 1.4;
+}
+
+.plan-item-note.skip {
+  color: #92400E;
+}
+
+.plan-item-status {
+  gap: 0.5rem;
+}
+
+.adjust-btn {
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #667eea;
+  background: white;
+  border: 1px solid #C7CCF8;
+  border-radius: 999px;
+  padding: 2px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.adjust-btn:hover {
+  background: #EEF0FD;
+}
+
+.adjust-menu {
+  margin-top: 0.5rem;
+  background: white;
+  border: 1px solid #E5E7EB;
+  border-radius: 0.625rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.adjust-menu button {
+  font: inherit;
+  text-align: left;
+  font-size: 0.82rem;
+  color: #111827;
+  background: none;
+  border: none;
+  border-bottom: 1px solid #F3F4F6;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.adjust-menu button:last-child {
+  border-bottom: none;
+}
+
+.adjust-menu button:hover {
+  background: #F9FAFB;
+}
+
+.adjust-menu small {
+  display: block;
+  color: #6B7280;
+  font-size: 0.72rem;
+}
+
+.skip-form {
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.skip-form input {
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #D1D5DB;
+  border-radius: 0.375rem;
+  min-width: 0;
+}
+
+.skip-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.btn-skip {
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: white;
+  background: #D97706;
+  border: none;
+  border-radius: 0.375rem;
+  padding: 0.3rem 0.8rem;
+  cursor: pointer;
+}
+
+.btn-skip:disabled {
+  opacity: 0.6;
+}
+
+.link-btn {
+  font: inherit;
+  font-size: 0.75rem;
+  color: #667eea;
+  background: none;
+  border: none;
+  padding: 0 0 0 0.4rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.skip-error {
+  font-size: 0.75rem;
+  color: #B91C1C;
+}

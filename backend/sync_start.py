@@ -1,0 +1,55 @@
+"""
+Start a Garmin sync for a user, shared by the Dashboard's Sync button
+(/api/sync/trigger) and Home Assistant's hook (/api/hooks/sync).
+"""
+from datetime import datetime, timedelta
+
+from garmin_sync import GarminSync
+from models import SyncJob
+
+# A job still 'pending'/'running' after this long is taken as dead (one from
+# 2 Sep 2026 never finished), so it can't block syncing forever. Syncs take ~1 min.
+RUNNING_LIMIT = timedelta(minutes=15)
+
+
+def running_sync(db, user_id):
+    """The user's pending or running sync job, if any"""
+    return db.query(SyncJob).filter(
+        SyncJob.user_id == user_id,
+        SyncJob.status.in_(['pending', 'running']),
+        SyncJob.started_at >= datetime.utcnow() - RUNNING_LIMIT
+    ).first()
+
+
+def start_sync(db, user, settings, days=None, full=False, force=False):
+    """Start a background sync unless one is running or one just finished.
+
+    Returns a JSON-able dict: {'success': True, 'sync_job_id': ...} or
+    {'skipped': True, 'message': ...}.
+    """
+    now = datetime.utcnow()
+
+    running = running_sync(db, user.id)
+    if running:
+        return {'skipped': True, 'sync_job_id': running.id, 'message': 'A sync is already running'}
+
+    # Cooldown: skip if a successful sync completed recently (unless forced)
+    if not force:
+        cooldown = timedelta(minutes=60 if full else 1)
+        last_sync = db.query(SyncJob).filter(
+            SyncJob.user_id == user.id,
+            SyncJob.status == 'success',
+            SyncJob.completed_at >= now - cooldown
+        ).order_by(SyncJob.completed_at.desc()).first()
+        if last_sync:
+            age_mins = int((now - last_sync.completed_at).total_seconds() / 60)
+            return {'skipped': True, 'message': f'Already synced {age_mins} minutes ago'}
+
+    sync_job = SyncJob(user_id=user.id, status='pending', started_at=now)
+    db.add(sync_job)
+    db.commit()
+    db.refresh(sync_job)
+
+    GarminSync(user, settings, db).sync_async(days=days, full=full, sync_job_id=sync_job.id)
+
+    return {'success': True, 'sync_job_id': sync_job.id}

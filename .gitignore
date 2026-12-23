@@ -1,0 +1,69 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+
+# Database
+*.db
+*.db-shm
+*.db-wal
+
+# Data directory
+data/
+!data/.gitkeep
+data-dev/
+
+# Environment
+.env
+.env.local
+.env.*
+!.env.example
+!.env.dev.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Node
+node_modules/
+dist/
+build/
+.cache/
+npm-debug.log*
+
+# Docker
+docker-compose.override.yml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Garmin
+garmin-givemydata/garmin.db
+garmin-givemydata/.env
+garmin-givemydata/browser_profile/
+garmin-givemydata/fit/
+
+# Logs
+*.log
+logs/
+*.local
+.lavish/
+
+# Claude Code local settings and worktrees
+.claude/
+
+# This machine's environment: hosts, paths, domain, addresses
+CLAUDE.local.md
+DEPLOY.local.md
+deploy/prod.env
+deploy/*-compose.yml
+data-demo/

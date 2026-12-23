@@ -1,0 +1,153 @@
+.syncing-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 2rem;
+}
+
+.syncing-container {
+  max-width: 600px;
+  width: 100%;
+}
+
+.syncing-card {
+  background: white;
+  border-radius: 1rem;
+  padding: 3rem 2rem;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+  text-align: center;
+}
+
+.syncing-icon {
+  margin-bottom: 1.5rem;
+}
+
+.emoji-large {
+  font-size: 4rem;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.1);
+  }
+}
+
+.syncing-card h1 {
+  font-size: 2rem;
+  margin: 0 0 2rem 0;
+  color: #111827;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 1.5rem;
+  background: #F3F4F6;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10B981, #059669);
+  transition: width 0.5s ease;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 0.5rem;
+  color: white;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.progress-text {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #667eea;
+  margin: 0 0 0.5rem 0;
+}
+
+.progress-message {
+  color: #6B7280;
+  margin: 0 0 2rem 0;
+  font-size: 0.875rem;
+}
+
+.syncing-info {
+  background: #F9FAFB;
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  text-align: left;
+  border-left: 4px solid #667eea;
+  margin-bottom: 1rem;
+}
+
+.syncing-info p {
+  margin: 0 0 0.5rem 0;
+  font-weight: 600;
+}
+
+.syncing-info ul {
+  margin: 0 0 1rem 0;
+  padding-left: 1.5rem;
+  color: #6B7280;
+}
+
+.syncing-info li {
+  margin: 0.25rem 0;
+  font-size: 0.875rem;
+}
+
+.syncing-note {
+  font-size: 0.875rem;
+  color: #9CA3AF;
+  font-weight: normal !important;
+  font-style: italic;
+}
+
+.records-count {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #10B981;
+  margin: 1rem 0 0 0;
+}
+
+.sync-error {
+  background: #FEE2E2;
+  border: 2px solid #EF4444;
+  color: #991B1B;
+  padding: 1.5rem;
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.btn-retry {
+  margin-top: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: #EF4444;
+  color: white;
+  border: none;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-retry:hover {
+  background: #DC2626;
+}
+
+.syncing-footer {
+  text-align: center;
+  color: white;
+  margin-top: 1.5rem;
+  opacity: 0.9;
+  font-size: 0.875rem;
+}

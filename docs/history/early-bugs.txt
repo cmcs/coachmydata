@@ -1,0 +1,13 @@
+This file contains bugs that are currently open. The numbers are empheral and will be recycled for future bugs.
+
+Bug 1: Send to Watch not parsing workout structure correctly: "Warm-up: 2 km easy at 6:20/km. Main set: 2 x 2 km at 4:45-4:55/km with 2 min jog between. Cool-down: 1.5 km easy at 6:30/km.". Errors: a) no repeat, single 4km. Incorrect recovery 3min vs 2min. Ensure that a new test is created for this and that we build up test coverage over time as it matures.
+
+Bug 2: This Week's Plan shows Tuesday Intervals session as missed, even though it was done.
+
+Bug 3: This Week's Plan shows 0/5 runs, even through I completed 2/5.
+
+Bug 4: 1 KM PR shows 2024 even though I achieved it in 2026, which is reflected in Garmin Connect.
+
+
+
+

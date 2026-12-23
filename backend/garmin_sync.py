@@ -1,0 +1,351 @@
+"""
+Garmin sync service - manages garmin-givemydata syncs per user
+"""
+import subprocess
+import os
+import signal
+import sys
+import time
+import traceback
+from datetime import datetime
+from pathlib import Path
+from crypto import decrypt_password
+from paths import garmin_dir_for
+import threading
+
+
+class GarminSync:
+    """Manages Garmin data syncs for a user"""
+
+    def __init__(self, user, user_settings, db_session):
+        self.user = user
+        self.settings = user_settings
+        self.db = db_session
+
+        self.data_dir = garmin_dir_for(user.email)
+        self.env_file = self.data_dir / ".env"
+
+    def setup_user_directory(self):
+        """Initialize user's Garmin data directory"""
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+
+        # Decrypt and write Garmin credentials
+        password = decrypt_password(self.settings.garmin_password_encrypted)
+
+        with open(self.env_file, 'w') as f:
+            f.write(f"GARMIN_EMAIL={self.settings.garmin_email}\n")
+            f.write(f"GARMIN_PASSWORD={password}\n")
+
+        # Restrict permissions
+        os.chmod(self.env_file, 0o600)
+
+    def sync(self, days=None, full=False, sync_job_id=None):
+        """
+        Run garmin-givemydata sync for this user
+
+        FIT files are kept: garmin-givemydata re-downloads any activity whose
+        file is missing from fit/, so deleting them made every sync try to
+        fetch the whole history again.
+
+        Args:
+            days: Number of days to sync (None = smart sync)
+            full: Force full re-sync (all historic data)
+            sync_job_id: SyncJob ID to update progress
+        """
+        from models import SyncJob, UserSettings
+        from database import SessionLocal
+
+        # Create a new database session for this thread
+        db = SessionLocal()
+
+        try:
+            # self.settings was loaded on the *request's* session, which is
+            # already closed by the time this runs in the background thread
+            # (sync_async() returns immediately after starting it). Any
+            # attribute not already cached in memory — and a commit on that
+            # session expires all of them — raises "Instance ... is not
+            # bound to a Session" the moment setup_user_directory() below
+            # touches it. Re-fetch through this thread's own live session
+            # instead of trusting the passed-in object to survive.
+            self.settings = db.query(UserSettings).filter(
+                UserSettings.user_id == self.user.id
+            ).first()
+            if not self.settings:
+                raise RuntimeError(f"No UserSettings found for user {self.user.id}")
+
+            # Get sync job if provided
+            sync_job = None
+            if sync_job_id:
+                sync_job = db.query(SyncJob).filter(SyncJob.id == sync_job_id).first()
+
+            # Update job status
+            if sync_job:
+                sync_job.status = 'running'
+                sync_job.progress = 10
+                sync_job.progress_message = 'Connecting to Garmin Connect...'
+                db.commit()
+
+            # Refresh credentials file from DB before every sync
+            self.setup_user_directory()
+
+            garmin_dir = Path(__file__).parent.parent / 'garmin-givemydata'
+            garmin_script = garmin_dir / 'garmin_givemydata.py'
+            # Use the venv Python when available (local dev), fall back to system Python (Docker)
+            venv_python = garmin_dir / 'venv' / 'bin' / 'python3'
+            garmin_python = venv_python if venv_python.exists() else Path(sys.executable)
+
+            cmd = [
+                str(garmin_python),
+                '-u',  # Unbuffered output
+                str(garmin_script)
+            ]
+
+            if full:
+                # Full sync: use provided days or default to 3 years
+                full_sync_days = days or (3 * 365)
+                cmd.extend(['--days', str(full_sync_days)])
+            elif days:
+                cmd.extend(['--days', str(days)])
+
+            # Set environment
+            # garmin-givemydata falls back to CWD when GARMIN_DATA_DIR is unset/empty,
+            # and we run it with cwd=garmin_dir (which has its own checked-in garmin.db) —
+            # so a blank/relative value here would silently write into the submodule.
+            data_dir_str = str(self.data_dir.resolve())
+            if not data_dir_str or not Path(data_dir_str).is_absolute():
+                raise RuntimeError(f"Refusing to sync: GARMIN_DATA_DIR would be {data_dir_str!r}")
+            env = os.environ.copy()
+            env['GARMIN_DATA_DIR'] = data_dir_str
+
+            # Debug logging
+            print(f"DEBUG: Running command: {' '.join(cmd)}", file=sys.stderr, flush=True)
+            print(f"DEBUG: Working directory: {garmin_dir}", file=sys.stderr, flush=True)
+            print(f"DEBUG: GARMIN_DATA_DIR: {env.get('GARMIN_DATA_DIR')}", file=sys.stderr, flush=True)
+
+            # Run sync process. start_new_session=True makes it (and every
+            # process it spawns — garmin_givemydata.py drives a real Chromium
+            # via Selenium) the leader of its own process group, so we can
+            # reap the whole tree below regardless of how the sync finishes.
+            # A plain process.kill() only stops the Python script; observed
+            # in production leaving 17 orphaned Chromium processes running
+            # for over an hour after a timed-out sync — and separately, 6
+            # more orphaned by a sync that completed successfully.
+            process = subprocess.Popen(
+                cmd,
+                cwd=str(garmin_dir),
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                start_new_session=True
+            )
+
+            try:
+                # Simulate progress based on time (garmin logs to file, not stdout)
+                # Full sync can take 10-20 minutes depending on data volume
+                start_time = time.time()
+                progress_stages = [
+                    (10, 15, 'Authenticating with Garmin...'),
+                    (30, 20, 'Fetching activities...'),
+                    (120, 30, 'Fetching activities (this may take several minutes)...'),
+                    (180, 40, 'Fetching health metrics...'),
+                    (240, 50, 'Downloading activity files...'),
+                    (360, 60, 'Downloading activity files (large sync)...'),
+                    (480, 68, 'Processing activity data...'),
+                    (600, 75, 'Extracting GPS data...')
+                ]
+
+                last_update = time.time()
+                output_lines = []
+                max_runtime = 1800 if full else 300  # 30 min full, 5 min incremental
+
+                while process.poll() is None:
+                    # Read any output
+                    try:
+                        line = process.stdout.readline()
+                        if line:
+                            output_lines.append(line)
+                            print(f"SYNC: {line.strip()}", file=sys.stderr, flush=True)
+                    except:
+                        pass
+
+                    elapsed = time.time() - start_time
+
+                    # Kill process if it exceeds the timeout (e.g. stuck on SSO with bad credentials)
+                    if elapsed > max_runtime:
+                        process.kill()
+                        mins = max_runtime // 60
+                        raise Exception(
+                            f"Sync timed out after {mins} minutes — "
+                            "Garmin may be unreachable or credentials are invalid. "
+                            "Try syncing again; if it persists, check your Garmin password in Settings."
+                        )
+
+                    # Update progress every 3 seconds
+                    if time.time() - last_update >= 3:
+                        # Find the most advanced stage reached so far
+                        for stage_time, progress_val, message in reversed(progress_stages):
+                            if elapsed >= stage_time and sync_job:
+                                db.refresh(sync_job)
+                                if sync_job.progress < progress_val:
+                                    sync_job.progress = progress_val
+                                    sync_job.progress_message = message
+                                    db.commit()
+                                    print(f"PROGRESS: {progress_val}% - {message}", file=sys.stderr, flush=True)
+                                break
+
+                        last_update = time.time()
+
+                    time.sleep(1)
+
+                # Get any remaining output
+                remaining = process.stdout.read()
+                if remaining:
+                    output_lines.append(remaining)
+
+                return_code = process.returncode
+                print(f"DEBUG: Return code: {return_code}", file=sys.stderr, flush=True)
+            finally:
+                self._reap_process_group(process)
+
+            # Update progress after sync completes
+            if sync_job:
+                sync_job.progress = 80
+                sync_job.progress_message = 'Processing data...'
+                db.commit()
+
+            if return_code != 0:
+                error_msg = f"Sync failed with code {return_code}\nOutput: {''.join(output_lines[-20:])}"
+                raise Exception(error_msg)
+
+            # Enrich activity weather with accurate historical data
+            if sync_job:
+                sync_job.progress = 87
+                sync_job.progress_message = 'Enriching weather data...'
+                db.commit()
+
+            self._enrich_weather_data()
+            self._enrich_elevation_data()
+
+            if sync_job:
+                # Match runs to the plan (and write feedback) *before* reporting
+                # success: the dashboard reloads the plan as soon as it sees
+                # 'success', so a match made afterwards wouldn't show until the
+                # next page load. Progress is committed first so a rollback in
+                # the feedback step (which commits on this same session) can
+                # never discard it.
+                sync_job.progress = 95
+                sync_job.progress_message = 'Matching runs to your plan...'
+                db.commit()
+
+                # Non-fatal: a sync that succeeded should still report success
+                # even if matching/feedback ran into a problem.
+                feedback_note = ''
+                try:
+                    from workout_feedback_generator import generate_feedback_for_user
+                    fb_summary = generate_feedback_for_user(self.user, self.settings, db)
+                    if fb_summary.get('errors'):
+                        feedback_note = f" ({len(fb_summary['errors'])} workout match error(s), see logs)"
+                except Exception as e:
+                    print(f"Workout feedback generation error (non-fatal): {e}", file=sys.stderr)
+                    traceback.print_exc(file=sys.stderr)
+                    db.rollback()  # clear any half-finished state before reusing the session
+                    feedback_note = " (workout feedback generation failed, see logs)"
+
+                # The chosen shoe onto newly matched runs, in Garmin (shoes.py)
+                try:
+                    from shoes import sync_shoes
+                    sync_shoes(db, self.user, self.settings)
+                except Exception as e:
+                    print(f"Shoe update error (non-fatal): {e}", file=sys.stderr)
+                    db.rollback()
+
+                # A strength/mobility session just synced completes today's optional session
+                try:
+                    from optional_session import match_completions
+                    match_completions(db, self.user)
+                except Exception as e:
+                    print(f"Optional session matching error (non-fatal): {e}", file=sys.stderr)
+                    db.rollback()
+
+                # Update job as success
+                sync_job.status = 'success'
+                sync_job.progress = 100
+                sync_job.completed_at = datetime.utcnow()
+
+                # Count records (basic)
+                db_path = self.data_dir / 'garmin.db'
+                if db_path.exists():
+                    import sqlite3
+                    conn = sqlite3.connect(str(db_path))
+                    cursor = conn.cursor()
+                    cursor.execute("SELECT COUNT(*) FROM activity")
+                    sync_job.records_synced = cursor.fetchone()[0]
+                    conn.close()
+
+                sync_job.progress_message = 'Sync complete!' + feedback_note
+                db.commit()
+
+            return True
+
+        except Exception as e:
+            # Update job as failed
+            if sync_job:
+                sync_job.status = 'failed'
+                sync_job.error_message = str(e)
+                db.commit()
+            raise
+        finally:
+            db.close()
+
+    def _reap_process_group(self, process):
+        """Kill anything still running in the sync subprocess's process group.
+
+        garmin_givemydata.py drives a real Chromium browser via Selenium.
+        Killing just the Python process (or even letting it exit on its own)
+        doesn't reliably close that browser — observed leaving orphaned
+        Chromium processes running indefinitely after both a killed timeout
+        and a normally-completed, successful sync. The subprocess is started
+        with start_new_session=True so it — and everything it spawns — share
+        one process group we can sweep here on every exit path.
+        """
+        if process is None or process.pid is None:
+            return
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass  # group already empty — nothing left to clean up
+        except PermissionError:
+            print(f"WARN: could not reap process group {process.pid} (permission denied)", file=sys.stderr)
+
+    def _enrich_weather_data(self):
+        """Open-Meteo weather into app.db for GPS activities that have none yet,
+        or only a forecast the archive now covers, or ERA5's (weather_enrichment.py)"""
+        try:
+            from weather_enrichment import enrich_activities
+            count = enrich_activities(self.user.id, self.data_dir / 'garmin.db')
+            if count:
+                print(f"DEBUG: Weather for {count} activities", file=sys.stderr)
+        except Exception as e:
+            print(f"Warning: Error enriching weather data (non-fatal): {e}", file=sys.stderr)
+
+    def _enrich_elevation_data(self):
+        """Terrain climb and descent into app.db for GPS activities that have
+        none yet (terrain_elevation.py). The watch's barometric elevation isn't used"""
+        try:
+            from terrain_elevation import enrich_activities
+            count = enrich_activities(self.user.id, self.data_dir / 'garmin.db')
+            if count:
+                print(f"DEBUG: Terrain elevation for {count} activities", file=sys.stderr)
+        except Exception as e:
+            print(f"Warning: Error enriching elevation data (non-fatal): {e}", file=sys.stderr)
+
+    def sync_async(self, days=None, full=False, sync_job_id=None):
+        """Run sync in background thread"""
+        thread = threading.Thread(
+            target=self.sync,
+            args=(days, full, sync_job_id)
+        )
+        thread.daemon = True
+        thread.start()
+        return thread

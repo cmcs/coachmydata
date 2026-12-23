@@ -1,0 +1,432 @@
+.training-plan-modal {
+  max-width: 1000px;
+  max-height: 90vh;
+}
+
+.training-plan-modal .modal-body {
+  max-height: calc(90vh - 100px);
+  overflow-y: auto;
+}
+
+.plans-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.plan-card {
+  background: white;
+  border: 2px solid #E5E7EB;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.plan-card:hover {
+  border-color: #667eea;
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
+  transform: translateY(-2px);
+}
+
+.plan-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.plan-card-header h3 {
+  margin: 0;
+  color: #111827;
+  font-size: 1.25rem;
+}
+
+.plan-card-details {
+  display: flex;
+  gap: 2rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.plan-detail {
+  font-size: 0.875rem;
+  color: #6B7280;
+}
+
+.plan-detail strong {
+  color: #374151;
+  margin-right: 0.5rem;
+}
+
+.plan-card-description {
+  font-size: 0.9375rem;
+  color: #6B7280;
+  line-height: 1.6;
+  margin: 1rem 0;
+}
+
+.plan-card-footer {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #E5E7EB;
+}
+
+.view-link {
+  color: #667eea;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.btn-back {
+  background: transparent;
+  border: none;
+  color: #667eea;
+  padding: 0.25rem 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 0.5rem;
+}
+
+.btn-back:hover {
+  text-decoration: underline;
+}
+
+.plan-details {
+  animation: fadeIn 0.3s ease;
+}
+
+.plan-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.375rem;
+}
+
+.plan-header h3 {
+  margin: 0;
+  font-size: 1.5rem;
+  color: #111827;
+}
+
+.plan-status {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: #F3F4F6;
+  color: #4B5563;
+  white-space: nowrap;
+}
+
+.plan-status.active {
+  background: #D1FAE5;
+  color: #065F46;
+}
+
+.plan-meta {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+  color: #6B7280;
+  margin-bottom: 1rem;
+}
+
+.plan-meta span:first-letter {
+  text-transform: uppercase;
+}
+
+.plan-meta span + span::before {
+  content: '·';
+  margin: 0 0.5rem;
+}
+
+.plan-description,
+.plan-rationale {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: #EEF2FF;
+  border-left: 4px solid #667eea;
+  border-radius: 0.5rem;
+}
+
+.plan-description strong,
+.plan-rationale strong {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: #4338CA;
+}
+
+.plan-description p,
+.plan-rationale p {
+  margin: 0;
+  color: #374151;
+  line-height: 1.6;
+}
+
+.past-weeks {
+  margin-bottom: 1.25rem;
+}
+
+.plan-definition > summary,
+.past-weeks > summary {
+  cursor: pointer;
+  user-select: none;
+  padding: 0.625rem 1rem;
+  background: #F9FAFB;
+  border: 1px solid #E5E7EB;
+  border-radius: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.plan-definition > summary:hover,
+.past-weeks > summary:hover {
+  color: #667eea;
+}
+
+/* A ring only for keyboard focus, not after a click */
+.plan-definition > summary:focus,
+.past-weeks > summary:focus {
+  outline: none;
+}
+
+.plan-definition > summary:focus-visible,
+.past-weeks > summary:focus-visible {
+  border-color: #667eea;
+  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.35);
+}
+
+.plan-definition[open] > summary,
+.past-weeks[open] > summary {
+  margin-bottom: 1rem;
+}
+
+.workouts-calendar {
+  margin-top: 1.25rem;
+}
+
+.workouts-calendar:has(> .past-weeks) {
+  margin-top: 0.5rem;
+}
+
+.week-block {
+  margin-bottom: 2rem;
+}
+
+.week-block-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #E5E7EB;
+}
+
+.week-block h4 {
+  margin: 0;
+  color: #111827;
+  font-size: 1.125rem;
+}
+
+.week-current-badge,
+.today-badge {
+  background: #667eea;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.375rem;
+}
+
+.week-block-header .week-volume {
+  margin-left: auto;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #667eea;
+  background: #EEF2FF;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+}
+
+.week-date-inline {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: #6B7280;
+}
+
+.week-workouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.workout-card {
+  border: 2px solid #E5E7EB;
+  border-radius: 0.75rem;
+  padding: 1rem;
+  background: white;
+  transition: all 0.2s;
+}
+
+.workout-card:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.workout-card.completed {
+  background: #F0FDF4;
+  border-color: #10B981;
+}
+
+.workout-card.easy {
+  border-left: 4px solid #10B981;
+}
+
+.workout-card.tempo {
+  border-left: 4px solid #F59E0B;
+}
+
+.workout-card.intervals {
+  border-left: 4px solid #EF4444;
+}
+
+.workout-card.long {
+  border-left: 4px solid #3B82F6;
+}
+
+.workout-card.rest {
+  border-left: 4px solid #6B7280;
+  background: #F9FAFB;
+}
+
+.workout-card.cross-train {
+  border-left: 4px solid #8B5CF6;
+}
+
+.workout-card.today {
+  box-shadow: 0 0 0 2px #667eea;
+}
+
+.workout-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.workout-icon {
+  font-size: 1.25rem;
+}
+
+.workout-day {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #6B7280;
+  text-transform: uppercase;
+  flex: 1;
+}
+
+.completed-badge {
+  background: #10B981;
+  color: white;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+}
+
+.workout-type {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #667eea;
+  margin-bottom: 0.5rem;
+}
+
+.workout-description {
+  font-size: 0.9375rem;
+  color: #374151;
+  margin-bottom: 0.75rem;
+  font-weight: 500;
+}
+
+.workout-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.375rem;
+}
+
+.workout-detail {
+  font-size: 0.8125rem;
+  color: #6B7280;
+}
+
+.workout-card.skipped {
+  background: #FEF3C7;
+  border-left: 3px solid #D97706;
+  opacity: 0.85;
+}
+
+.skipped-badge {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #92400E;
+}
+
+.workout-adjustment {
+  font-size: 0.75rem;
+  color: #4338CA;
+  margin-top: 0.25rem;
+}
+
+.workout-adjustment.skip {
+  color: #92400E;
+}
+
+/* The Training tab: same content, inline on the page */
+.training-plan-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 2rem 2rem;
+}
+
+.training-plan-page-header h2 {
+  font-size: 1.875rem;
+  color: #111827;
+  margin-bottom: 1.5rem;
+}
+
+.training-plan-page .modal-body {
+  padding: 0;
+  overflow: visible;
+}
+
+@media (max-width: 768px) {
+  .training-plan-page {
+    padding: 0 1rem 1rem;
+  }
+
+  .training-plan-page-header h2 {
+    font-size: 1.375rem;
+    margin-bottom: 1rem;
+  }
+
+  .plan-header h3 {
+    font-size: 1.25rem;
+  }
+
+  .training-plan-modal {
+    max-height: none;
+  }
+
+  .training-plan-modal .modal-body {
+    max-height: none;
+  }
+}

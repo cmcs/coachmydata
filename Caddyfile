@@ -1,0 +1,25 @@
+# Caddy in front of the app, with automatic HTTPS from Let's Encrypt. Needs
+# SITE_DOMAIN (in .env) pointing at this server in public DNS, and ports 80 and
+# 443 reachable from the internet so Let's Encrypt can check it.
+#
+# Only reachable on your home network? Use Caddyfile.route53 instead (a DNS
+# challenge, no open ports): see docs/https.md.
+{
+    servers {
+        protocols h1 h2
+    }
+}
+
+{$SITE_DOMAIN} {
+    # Browser hardening. No Content-Security-Policy beyond framing yet: the map
+    # (MapLibre, OpenFreeMap tiles) and Garmin's avatar images would need
+    # testing against one
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "DENY"
+        Content-Security-Policy "frame-ancestors 'none'"
+    }
+    reverse_proxy app:5001
+}

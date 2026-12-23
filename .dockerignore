@@ -1,0 +1,29 @@
+# Data and secrets
+data/
+data-dev/
+.env
+.env.local
+.env.dev
+
+# Python
+backend/venv/
+**/__pycache__/
+**/*.pyc
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Garmin local state
+garmin-givemydata/venv/
+garmin-givemydata/browser_profile/
+garmin-givemydata/fit/
+garmin-givemydata/*.db
+
+# Git
+.git/
+.gitmodules
+
+# Dev
+*.log
+.DS_Store

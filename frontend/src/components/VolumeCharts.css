@@ -1,0 +1,180 @@
+.vol-view {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.vol-card {
+  background: white;
+  border-radius: 1rem;
+  padding: 1.25rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.vol-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.vol-card-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #111827;
+}
+
+.vol-ask {
+  background: none;
+  border: 1px solid #A5B4FC;
+  border-radius: 999px;
+  padding: 0.2rem 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #667eea;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.vol-ask:hover {
+  background: #EEF2FF;
+}
+
+.vol-note {
+  margin: 0.35rem 0 0.75rem;
+  font-size: 0.85rem;
+  color: #6B7280;
+}
+
+.vol-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Wide screens: weekly across the top, monthly and year to date side by side */
+@media (min-width: 900px) {
+  .vol-view {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .vol-view > .vol-card:first-child,
+  .vol-footnote {
+    grid-column: 1 / -1;
+  }
+  .vol-view > .vol-card:first-child .vol-svg {
+    max-height: 320px;
+  }
+}
+
+.vol-axis { font-size: 11px; fill: #6B7280; }
+.vol-value { font-size: 10px; fill: #6B7280; }
+.vol-year { font-size: 12px; font-weight: 700; }
+.vol-marker { font-size: 11px; font-weight: 600; fill: #111827; }
+.vol-plan-label { font-size: 10px; font-weight: 600; fill: #047857; }
+
+.vol-empty,
+.vol-footnote {
+  color: #6B7280;
+  font-size: 0.85rem;
+  text-align: center;
+  padding: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .vol-card { padding: 1rem; }
+  /* viewBox scaling shrinks the text on a phone; scale it back up */
+  .vol-axis, .vol-value, .vol-plan-label { font-size: 15px; }
+  .vol-year, .vol-marker { font-size: 16px; }
+}
+
+/* Dashboard card */
+.vol-summary {
+  cursor: pointer;
+}
+
+.vol-summary .vol-card-head h3 {
+  margin: 0;
+}
+
+.vol-summary-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0.75rem;
+}
+
+.vol-summary-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.vol-summary-label,
+.vol-summary-foot {
+  font-size: 0.8rem;
+  color: #6B7280;
+}
+
+.vol-summary-foot {
+  margin-top: 0.5rem;
+}
+
+.vol-down { color: #D97706; font-weight: 600; }
+.vol-up { color: #10B981; font-weight: 600; }
+
+@media (max-width: 480px) {
+  .vol-summary-value { font-size: 1.15rem; }
+}
+
+/* Inside the Upcoming Workouts card on the Dashboard */
+.hero-workout .vol-summary {
+  margin-top: 1.25rem;
+  box-shadow: none;
+  border: 1px solid #E5E7EB;
+}
+
+/* Rowing | Running switch above the charts, for rowers */
+.vol-sports {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-bottom: 1rem;
+  background: #F3F4F6;
+  border-radius: 999px;
+}
+
+.vol-sport {
+  border: none;
+  background: none;
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #6B7280;
+  cursor: pointer;
+}
+
+.vol-sport.active {
+  background: white;
+  color: #111827;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* Colour key for stacked weekly bars */
+.vol-legend {
+  display: inline-flex;
+  gap: 0.75rem;
+  margin-left: 0.25rem;
+  white-space: nowrap;
+}
+
+.vol-legend i {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 2px;
+  margin-right: 0.3rem;
+  vertical-align: -1px;
+}
