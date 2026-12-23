@@ -4,7 +4,7 @@ Thanks for wanting to help. Bug reports, ideas and pull requests are all welcome
 
 ## Getting set up
 
-Follow the README's [Quick start](README.md#quick-start): Python 3.12, Node 20+,
+Follow the README's [Quick start](README.md#quick-start): Python 3.12, Node 22.12+,
 Chrome or Chromium, the submodule, `.env` and `.env.dev`, then `./start`. You
 need a Garmin account for real data; most of the code can be worked on with the
 tests alone, or with the made-up demo athlete: `backend/venv/bin/python

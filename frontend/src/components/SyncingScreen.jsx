@@ -118,7 +118,7 @@ function SyncingScreen({ onComplete }) {
         </div>
 
         <div className="syncing-footer">
-          <p>Your data is being stored on your home server</p>
+          <p>Your data is being stored on your own server</p>
         </div>
       </div>
     </div>

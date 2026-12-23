@@ -6,7 +6,10 @@ coach reads that data through tools to plan training, adapt the plan as life
 happens, and answer questions in chat.
 
 Self-hosted: you run it yourself, on your own machine or server, with your own
-Claude API key. Your Garmin data stays in databases on that machine.
+Claude API key. Your Garmin data is stored in databases on that machine. The coach
+sends the parts it needs to the model provider you choose (Claude by default), and
+the app sends run coordinates to Open-Meteo for weather and elevation; maps load
+from OpenFreeMap.
 
 | Dashboard | An activity | The coach |
 |---|---|---|
@@ -67,7 +70,7 @@ Try it on your own computer first. This runs the development setup, which signs
 you in without Google.
 
 **You need**
-- Python 3.12 and Node.js (20 or later)
+- Python 3.12 and Node.js (22.12 or later)
 - Google Chrome or Chromium: the Garmin sync drives a browser to sign in to
   Garmin Connect
 - A Garmin Connect account with a watch's data in it

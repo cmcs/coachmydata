@@ -14,7 +14,7 @@ if not ENCRYPTION_KEY:
     raise RuntimeError(
         "ENCRYPTION_KEY is not set — refusing to start (silent key generation "
         "corrupts stored Garmin credentials). Generate one with: "
-        "python3 -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\""
+        "python3 -c \"import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())\""
     )
 
 cipher = Fernet(ENCRYPTION_KEY.encode() if isinstance(ENCRYPTION_KEY, str) else ENCRYPTION_KEY)

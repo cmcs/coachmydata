@@ -40,8 +40,9 @@ function SetupScreen({ onComplete, user }) {
         <div className="setup-card">
           <h2>Welcome{user?.name ? `, ${user.name}` : ''}! 👋</h2>
           <p className="setup-description">
-            Let's connect your Garmin account to get started. Your data stays on your home network
-            and passwords are encrypted.
+            Let's connect your Garmin account to get started. Your data is stored on your own
+            server and your password is encrypted. To coach you, the app sends parts of your data to its
+            AI provider, and run locations to Open-Meteo for weather and elevation.
           </p>
 
           <form onSubmit={handleSubmit} className="setup-form">
@@ -70,7 +71,7 @@ function SetupScreen({ onComplete, user }) {
                 autoComplete="current-password"
               />
               <small className="form-help">
-                🔒 Encrypted and stored securely on your home server
+                🔒 Encrypted and stored on your own server
               </small>
             </div>
 
@@ -101,7 +102,7 @@ function SetupScreen({ onComplete, user }) {
         </div>
 
         <div className="setup-footer">
-          <p>Self-hosted • All data stays on your home network • Private</p>
+          <p>Self-hosted • Your data is stored on your own server</p>
         </div>
       </div>
     </div>
