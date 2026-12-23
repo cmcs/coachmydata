@@ -97,7 +97,7 @@ cd frontend && npm install && cd ..
 
 ```bash
 cp .env.example .env
-cp .env.dev.example .env.dev    # set DATA_DIR to this folder's data-dev
+cp .env.dev.example .env.dev
 ```
 
 **4. Start it**:

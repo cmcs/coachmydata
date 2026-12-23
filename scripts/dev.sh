@@ -19,9 +19,14 @@ set -a
 . "$ROOT/.env.dev"
 set +a
 
-: "${DATA_DIR:?DATA_DIR must be set in .env.dev}"
+# data-dev/ in this checkout unless .env.dev says otherwise; a relative path counts
+# from the checkout
+DATA_DIR="${DATA_DIR:-data-dev}"
+case "$DATA_DIR" in /*) ;; *) DATA_DIR="$ROOT/$DATA_DIR" ;; esac
+export DATA_DIR
 
 case "$DATA_DIR" in
+  */../*|*/..) echo "refusing to run: DATA_DIR=$DATA_DIR contains '..'" >&2; exit 1 ;;
   "$ROOT"/data-dev*) ;;
   *)
     echo "refusing to run: DATA_DIR=$DATA_DIR is not under $ROOT/data-dev" >&2

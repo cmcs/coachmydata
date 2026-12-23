@@ -85,6 +85,11 @@ function LoginPage({ onLoggedIn }) {
             This Google account hasn't been invited. Ask the person who runs this server to invite you.
           </p>
         )}
+        {cfg?.unreachable && (
+          <p className="login-error" role="alert">
+            Can't reach the CoachMyData server. Check that it's running, then reload this page.
+          </p>
+        )}
         {cfg?.google && (
           <a href={api.googleLoginUrl()} className="login-btn google-btn">
             Sign in with Google

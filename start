@@ -2,7 +2,8 @@
 # (Re)start the dev backend (scripts/dev.sh, port 5001) and Vite frontend
 # (port 5173) together. Servers this checkout already has running on those ports
 # are stopped first; anything else on them is left alone and the script stops.
-# Ctrl-C stops both.
+# Ctrl-C stops both. If one of them stops by itself, the other is stopped too and
+# its last lines are shown again at the end.
 set -euo pipefail
 # Physical path: lsof reports processes' folders without symlinks
 ROOT="$(cd "$(dirname "$0")" && pwd -P)"
@@ -43,15 +44,39 @@ stop_port "$FRONTEND_PORT" frontend
 
 [ -d "$ROOT/frontend/node_modules" ] || (cd "$ROOT/frontend" && npm install)
 
+# Each server gets its own process group (set -m), so stopping one takes everything
+# it started, and never a server that another ./start has put on the same port
+set -m
+LOGS="$(mktemp -d)"
+BACKEND= FRONTEND=
+
 cleanup() {
   trap - EXIT INT TERM
+  local pid
   echo
-  stop_port "$BACKEND_PORT" backend
-  stop_port "$FRONTEND_PORT" frontend
+  for pid in $BACKEND $FRONTEND; do kill -TERM -- "-$pid" 2>/dev/null || true; done
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    kill -0 -- "-$BACKEND" 2>/dev/null || kill -0 -- "-$FRONTEND" 2>/dev/null || break
+    sleep 0.5
+  done
+  for pid in $BACKEND $FRONTEND; do kill -KILL -- "-$pid" 2>/dev/null || true; done
 }
-trap cleanup EXIT INT TERM
+trap 'cleanup; rm -rf "$LOGS"; exit 130' INT TERM
+trap 'cleanup; rm -rf "$LOGS"' EXIT
 
-"$ROOT/scripts/dev.sh" 2>&1 | sed -u 's/^/[backend]  /' &
-(cd "$ROOT/frontend" && FORCE_COLOR=1 npm run dev) 2>&1 | sed -u 's/^/[frontend] /' &
+("$ROOT/scripts/dev.sh" 2>&1 | tee "$LOGS/backend" | sed -u 's/^/[backend]  /') </dev/null &
+BACKEND=$!
+disown  # no "Terminated" notices from bash
+(cd "$ROOT/frontend" && FORCE_COLOR=1 npm run dev 2>&1 | tee "$LOGS/frontend" | sed -u 's/^/[frontend] /') </dev/null &
+FRONTEND=$!
+disown
 
-wait
+while kill -0 "$BACKEND" 2>/dev/null && kill -0 "$FRONTEND" 2>/dev/null; do sleep 1; done
+
+stopped=backend
+kill -0 "$BACKEND" 2>/dev/null && stopped=frontend
+cleanup
+echo "The $stopped stopped, so ./start has stopped too. Its last lines:" >&2
+tail -n 8 "$LOGS/$stopped" | sed 's/^/  /' >&2
+rm -rf "$LOGS"
+exit 1

@@ -26,9 +26,9 @@ export const api = {
   async authConfig() {
     try {
       const res = await fetch(`${API_URL}/api/auth/config`, { credentials: 'include' });
-      return res.ok ? res.json() : { dev_login: false, google: true };
+      return res.ok ? await res.json() : { unreachable: true };
     } catch {
-      return { dev_login: false, google: true };
+      return { unreachable: true };
     }
   },
 
