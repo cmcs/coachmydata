@@ -5,7 +5,8 @@
 # for the app definition.
 #
 # Ships the tracked files of this repo and the garmin-givemydata submodule
-# from this machine rather than cloning on the NAS: QTS has no git.
+# from this machine rather than cloning on the NAS: QTS has no git. Stops
+# before shipping anything if a backend test fails.
 #
 #   scripts/deploy-prod.sh                # build images, recreate the app
 #   scripts/deploy-prod.sh --build-only   # build images, leave the app alone
@@ -32,7 +33,7 @@ for arg in "$@"; do
   case "$arg" in
     --build-only) BUILD_ONLY=1 ;;
     --allow-dirty) ALLOW_DIRTY=1 ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
     *) echo "unknown option: $arg" >&2; exit 2 ;;
   esac
 done
@@ -44,6 +45,10 @@ if [ "$ALLOW_DIRTY" = 0 ] && [ -n "$(git status --porcelain --ignore-submodules=
 fi
 SHA="$(git rev-parse --short HEAD)"
 [ -n "$(git status --porcelain --ignore-submodules=none)" ] && SHA="$SHA-dirty"
+
+echo "==> Running the backend tests"
+(cd backend && ./venv/bin/python -m pytest -q --disable-warnings) \
+  || { echo "refusing to deploy: the backend tests didn't pass" >&2; exit 1; }
 
 echo "==> Shipping $SHA to $HOST:$BASE/src"
 # A fresh tree each time, so files deleted from the repo don't linger in the build context
