@@ -62,7 +62,7 @@ A home automation (Home Assistant here) calls `POST /api/hooks/sync` when it see
 ## MCP Tools Pattern
 
 The AI discovers data via tool calls — nothing is pre-digested into prompts. Tools defined in `mcp_tools.py`, handlers in `mcp_handler.py`:
-- `athlete_profile` — HR zones, pace zones, age, race history, preferences (from app.db)
+- `athlete_profile` — HR zones, pace zones, age, race history, preferences (from app.db), plus under `garmin` Garmin's own threshold HR and HR zones per sport (from garmin.db; its threshold speed is left out, its unit is unconfirmed)
 - `garmin_week_summary` — weekly running volume, plus walk/hike km kept separate (from garmin.db)
 - `run_volume_history` — running km by week, month per year, and year to date on the same date each year (`run_volume.py`, also behind `/api/volume`: the Dashboard Volume card and Activities → Volume charts). Under the Upcoming Workouts title, `WeekVolumeBar.jsx` shows run km since Monday (`week_run_km`) against the plan week's run sessions' planned km (skipped ones included), with a neutral ▲/▼ % of planned km against the previous 4-week average run (`prev_4wk_run_km` on the plan API, the Volume card's figure)
 - `row_volume_history` — the rowing equivalent, in hours (erg and water stacked; erg distance isn't measured, so only on-water km), from `row_volume.py` behind `/api/volume?sport=rowing`: rowers get it as the Dashboard card and a Rowing | Running switch in Activities → Volume
@@ -71,7 +71,8 @@ The AI discovers data via tool calls — nothing is pre-digested into prompts. T
 - `recent_load` — day-by-day: every activity (walks/hikes included, with km on foot) + readiness/HRV/body battery/sleep
 - `garmin_activities` — recent runs with distance, pace, HR
 - `garmin_records` — personal records
-- `garmin_race_predictions` — VO2max-based predicted times
+- `garmin_race_predictions` — VO2max-based predicted times, with the last prediction of each week as `history`
+- `garmin_schema` — garmin.db's tables with row counts, or the columns of named tables, so the coach doesn't guess names in `garmin_query`
 - `garmin_query` — raw SQL against garmin.db, read-only (`PRAGMA query_only`) and refused `ATTACH`/`DETACH` (an authorizer), so it can't open another athlete's garmin.db or app.db
 
 ## Nutrition

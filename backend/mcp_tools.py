@@ -7,7 +7,7 @@ GARMIN_MCP_TOOLS = [
     {
         'toolSpec': {
             'name': 'garmin_query',
-            'description': 'Execute a SQL query against the Garmin database. Use this for custom queries to find specific data. Select the columns you need rather than SELECT *: raw_json columns are large, so pull fields out with json_extract. Cells over 2,000 characters and rows past 200 are left out.',
+            'description': 'Execute a SQL query against the Garmin database. Use this for custom queries to find specific data. Call garmin_schema first for the table and column names. Select the columns you need rather than SELECT *: raw_json columns are large, so pull fields out with json_extract. Cells over 2,000 characters and rows past 200 are left out.',
             'inputSchema': {
                 'json': {
                     'type': 'object',
@@ -18,6 +18,27 @@ GARMIN_MCP_TOOLS = [
                         }
                     },
                     'required': ['sql']
+                }
+            }
+        }
+    },
+    {
+        'toolSpec': {
+            'name': 'garmin_schema',
+            'description': (
+                'What garmin_query can read. With no arguments: every table that has data, with '
+                'its row count. With tables: the column names of those tables. Use it before '
+                'writing SQL rather than guessing names.'
+            ),
+            'inputSchema': {
+                'json': {
+                    'type': 'object',
+                    'properties': {
+                        'tables': {
+                            'type': 'string',
+                            'description': 'Comma-separated table names, e.g. "sleep,stress"'
+                        }
+                    }
                 }
             }
         }
@@ -358,7 +379,7 @@ GARMIN_MCP_TOOLS = [
     {
         'toolSpec': {
             'name': 'athlete_profile',
-            'description': 'Get the athlete\'s physiological profile: HR zones, pace zones, weight, age, race history, equipment, training availability windows, and preferences. Essential context for any coaching advice.',
+            'description': 'Get the athlete\'s physiological profile: HR zones, pace zones, weight, age, race history, equipment, training availability windows, and preferences. Under `garmin`: Garmin\'s own estimates of lactate threshold HR (with the date it was set) and its HR zones per sport (the lowest bpm of zones 1-5); everything outside `garmin` is what the athlete entered. Essential context for any coaching advice.',
             'inputSchema': {
                 'json': {
                     'type': 'object',
@@ -393,11 +414,17 @@ GARMIN_MCP_TOOLS = [
     {
         'toolSpec': {
             'name': 'garmin_race_predictions',
-            'description': 'Get Garmin race time predictions based on current fitness (VO2max). Returns predicted finish times for 5K, 10K, Half Marathon and Marathon. These reflect current aerobic fitness level.',
+            'description': 'Get Garmin race time predictions based on current fitness (VO2max). Returns predicted finish times for 5K, 10K, Half Marathon and Marathon. These reflect current aerobic fitness level. `history` has the last prediction of each week, oldest first, to show whether fitness is improving.',
             'inputSchema': {
                 'json': {
                     'type': 'object',
-                    'properties': {}
+                    'properties': {
+                        'weeks': {
+                            'type': 'number',
+                            'description': 'How many weeks of history (default 26, max 104)',
+                            'default': 26
+                        }
+                    }
                 }
             }
         }

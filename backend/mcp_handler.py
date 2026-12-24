@@ -177,6 +177,90 @@ def _query_result(columns, rows):
     return result
 
 
+def garmin_schema(conn, tables=''):
+    """What garmin_query can read: every table with its row count, or the
+    columns of the tables asked for (comma-separated)"""
+    names = [r[0] for r in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+    wanted = [t.strip() for t in (tables or '').split(',') if t.strip()]
+    if not wanted:
+        counts = {n: conn.execute(f'SELECT COUNT(*) FROM "{n}"').fetchone()[0] for n in names}
+        return {'tables': {n: c for n, c in counts.items() if c},
+                'empty_tables': [n for n, c in counts.items() if not c],
+                'note': 'Row counts. Pass tables="sleep,stress" for the columns of those tables.'}
+    unknown = [t for t in wanted if t not in names]
+    if unknown:
+        return {'error': f"No such table: {', '.join(unknown)}", 'available': names}
+    return {'tables': {n: [r[1] for r in conn.execute(f'PRAGMA table_info("{n}")')] for n in wanted}}
+
+
+def garmin_physiology(conn):
+    """Garmin's own lactate threshold HR and HR zones, per sport; {} if it has
+    none. Threshold pace is left out: garmin.db stores a speed in an
+    unconfirmed unit, and often none."""
+    result = {}
+    try:
+        for key, column in (('running', 'heart_rate'), ('cycling', 'heart_rate_cycling'),
+                            ('rowing', 'heart_rate_rowing')):
+            row = conn.execute(f"""
+                SELECT calendar_date, {column} FROM lactate_threshold
+                WHERE {column} > 0 ORDER BY calendar_date DESC LIMIT 1""").fetchone()
+            if row:
+                result.setdefault('lactate_threshold_hr', {})[key] = {
+                    'bpm': row[1], 'as_of': str(row[0])[:10]}
+    except sqlite3.Error:
+        pass  # older garmin.db without the table
+    try:
+        for (raw,) in conn.execute('SELECT raw_json FROM hr_zones ORDER BY id'):
+            try:
+                z = json.loads(raw)
+            except (TypeError, ValueError):
+                continue
+            floors = [z.get(f'zone{i}Floor') for i in range(1, 6)]
+            if all(isinstance(f, (int, float)) and f > 0 for f in floors):
+                result.setdefault('hr_zones', {})[(z.get('sport') or 'DEFAULT').lower()] = {
+                    'zone_floors_bpm': floors,  # zones 1-5; later rows win
+                    'max_hr': z.get('maxHeartRateUsed'),
+                    'method': z.get('trainingMethod')}
+    except sqlite3.Error:
+        pass
+    return result
+
+
+def _race_time(secs):
+    if not secs:
+        return None
+    s = int(secs)
+    h, m, sec = s // 3600, (s % 3600) // 60, s % 60
+    return f"{h}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
+
+
+def race_predictions(conn, weeks=26):
+    """Garmin's latest predicted times, and the last prediction of each of the
+    `weeks` Monday-Sunday weeks up to it"""
+    row = conn.execute("""
+        SELECT calendar_date, time_5k, time_10k, time_half_marathon, time_marathon
+        FROM race_predictions ORDER BY calendar_date DESC LIMIT 1""").fetchone()
+    if not row:
+        return {'error': 'No race predictions available'}
+    # 'weekday 0' is the Sunday ending the week; SQLite takes the other columns
+    # from the row holding MAX(calendar_date)
+    history = conn.execute("""
+        SELECT MAX(calendar_date), time_5k, time_10k, time_half_marathon, time_marathon
+        FROM race_predictions
+        WHERE DATE(calendar_date, 'weekday 0') > DATE(?, 'weekday 0', ?)
+        GROUP BY DATE(calendar_date, 'weekday 0')
+        ORDER BY 1""", (row[0], f'-{weeks * 7} days')).fetchall()
+    return {
+        'as_of': row[0],
+        'predictions': {name: {'time': _race_time(secs), 'seconds': secs}
+                        for name, secs in zip(('5K', '10K', 'Half Marathon', 'Marathon'), row[1:])},
+        'history': [{'date': r[0], '5K': _race_time(r[1]), '10K': _race_time(r[2]),
+                     'Half Marathon': _race_time(r[3]), 'Marathon': _race_time(r[4])}
+                    for r in history],
+    }
+
+
 def _deny_attach(action, *_):
     """sqlite3 authorizer for garmin_query: no ATTACH or DETACH"""
     if action in (sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_DETACH):
@@ -218,6 +302,9 @@ class MCPHandler:
                 rows = cursor.fetchmany(QUERY_MAX_ROWS + 1)
                 columns = [desc[0] for desc in cursor.description] if cursor.description else []
                 return _query_result(columns, rows)
+
+            elif tool_name == 'garmin_schema':
+                return garmin_schema(conn, tool_input.get('tables', ''))
 
             elif tool_name == 'garmin_activities':
                 # Get activities with filters
@@ -422,31 +509,11 @@ class MCPHandler:
                 }
 
             elif tool_name == 'garmin_race_predictions':
-                cursor = conn.cursor()
-                cursor.execute("""
-                    SELECT calendar_date, time_5k, time_10k,
-                           time_half_marathon, time_marathon
-                    FROM race_predictions
-                    ORDER BY calendar_date DESC LIMIT 1
-                """)
-                row = cursor.fetchone()
-                if row:
-                    def fmt(secs):
-                        if not secs: return None
-                        s = int(secs)
-                        h, m, sec = s // 3600, (s % 3600) // 60, s % 60
-                        return f"{h}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
-
-                    return {
-                        'as_of': row[0],
-                        'predictions': {
-                            '5K': {'time': fmt(row[1]), 'seconds': row[1]},
-                            '10K': {'time': fmt(row[2]), 'seconds': row[2]},
-                            'Half Marathon': {'time': fmt(row[3]), 'seconds': row[3]},
-                            'Marathon': {'time': fmt(row[4]), 'seconds': row[4]},
-                        }
-                    }
-                return {'error': 'No race predictions available'}
+                try:
+                    weeks = max(1, min(int(tool_input.get('weeks', 26)), 104))
+                except (TypeError, ValueError):
+                    weeks = 26
+                return race_predictions(conn, weeks)
 
             elif tool_name == 'garmin_week_summary':
                 # Weekly summary (RUNNING ONLY, Monday-Sunday weeks)
@@ -694,7 +761,7 @@ class MCPHandler:
             ).first()
 
             if not profile:
-                return {'error': 'No athlete profile configured'}
+                return {'error': 'No athlete profile configured', **self._garmin_physiology()}
 
             result = {}
             if profile.date_of_birth:
@@ -725,6 +792,18 @@ class MCPHandler:
             if profile.race_history_json: result['race_history'] = profile.race_history_json
             if profile.notes: result['notes'] = profile.notes
 
-            return result
+            return {**result, **self._garmin_physiology()}
         finally:
             db.close()
+
+    def _garmin_physiology(self):
+        """{'garmin': ...} to add to the profile, or {} with no Garmin data"""
+        try:
+            conn = sqlite3.connect(f'{self.db_path.resolve().as_uri()}?mode=ro', uri=True)
+        except sqlite3.Error:
+            return {}  # Garmin not connected yet
+        try:
+            garmin = garmin_physiology(conn)
+        finally:
+            conn.close()
+        return {'garmin': garmin} if garmin else {}

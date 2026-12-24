@@ -802,36 +802,6 @@ class GarminRouter:
         hours, minutes = divmod(totals['row_minutes'], 60)
         return {**totals, 'duration': f"{hours}h {minutes}m" if hours else f"{minutes}m"}
 
-    def get_health_metrics_for_date(self, date):
-        """Get health metrics for a specific date"""
-        conn = self._get_connection()
-        cursor = conn.cursor()
-
-        cursor.execute("SELECT total_steps FROM steps WHERE calendar_date = ?", (date,))
-        steps_row = cursor.fetchone()
-        steps = steps_row[0] if steps_row else 0
-
-        cursor.execute("SELECT resting_hr FROM heart_rate WHERE calendar_date = ?", (date,))
-        hr_row = cursor.fetchone()
-        resting_hr = hr_row[0] if hr_row else None
-
-        cursor.execute("""
-            SELECT sleep_time_seconds
-            FROM sleep
-            WHERE calendar_date = ?
-        """, (date,))
-        sleep_row = cursor.fetchone()
-        sleep_hours = round(sleep_row[0] / 3600.0, 1) if sleep_row and sleep_row[0] else None
-
-        conn.close()
-
-        return {
-            'date': date,
-            'steps': steps,
-            'resting_hr': resting_hr,
-            'sleep_hours': sleep_hours
-        }
-
     def star_activity(self, activity_id):
         """Star an activity (kept in app.db)"""
         return self._set_star(activity_id, True)
