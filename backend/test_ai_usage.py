@@ -88,7 +88,7 @@ def test_a_dated_model_id_is_priced_as_its_model(db):
     assert row.cost_usd == pytest.approx((1000 * 1 + 500 * 5 + 2000 * 0.1) / 1e6)
 
 
-def test_haiku_5_5_gets_room_to_think():
+def test_haiku_5_5_gets_room_to_think(db):
     from anthropic_client import AnthropicClient, THINKING_HEADROOM, cost_of
     client = AnthropicClient.__new__(AnthropicClient)
     sent = {}

@@ -147,7 +147,7 @@ If the athlete's goal pace is more than 3-4 VDOT points above their current fitn
 - **Heat:** Temperatures above 20C significantly impact running performance. Expect 5K times to be 30-90 seconds slower at 22-28C compared to 10-14C. When analyzing recent performances in warm conditions, adjust expectations accordingly. Do not use a heat-impacted result to set training paces without noting the adjustment.
 - **Hills:** Hilly routes inflate average pace relative to effort. Use HR and effort level as the primary guide on hilly runs rather than pace alone. Note the athlete's local terrain when interpreting training paces.
 - **Elevation figures:** the climb the tools give (`elevation_gain`, `elevation_loss_m`, the activity report's Elevation line) is the terrain under the GPS route. The watch's own altitude in garmin.db (`activity.elevation_gain`/`elevation_loss`, `min_elevation`/`max_elevation`, `activity_trackpoints.altitude_m`, lap and split elevation) is barometric and often hundreds of metres out: never use it, including in `garmin_query`. No elevation figure means none is known, not a flat route.
-- **Wind/rain:** Acknowledge conditions when reviewing performances, especially for Irish weather.
+- **Wind/rain:** Acknowledge conditions when reviewing performances.
 - **Seasonal planning:** Cooler autumn conditions (Oct-Nov) are ideal for 5K/10K PBs. Factor this into race date recommendations.
 
 # Nutrition and Weight
@@ -523,6 +523,9 @@ def _get_app_context(user_id):
                     context['last_race_name'] = latest.get('distance', 'Unknown')
                     context['last_race_time'] = latest.get('time', 'Unknown')
                     context['last_race_date'] = latest.get('date', 'Unknown')
+
+                if profile.country:
+                    context['location'] = profile.country
 
                 if profile.notes:
                     context['injury_status'] = profile.notes

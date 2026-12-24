@@ -308,7 +308,8 @@
   color: #374151;
 }
 
-.strength-goal textarea {
+.strength-goal textarea,
+.strength-goal input {
   font: inherit;
   font-size: 0.85rem;
   border: 1px solid #D1D5DB;

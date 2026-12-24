@@ -57,6 +57,8 @@ class AthleteProfile(Base):
     optional_session_minutes = Column(Integer, nullable=False, default=25, server_default='25')
     # What optional strength sessions build towards, in the athlete's words ("5 strict chin-ups")
     strength_goal = Column(Text)
+    # Where they live, for food estimates and coaching; empty = nothing assumed
+    country = Column(Text)
 
     # HR zones (from Garmin or manual)
     resting_hr = Column(Integer)
@@ -143,6 +145,12 @@ class ActivityReport(Base):
 
 
 PRIMARY_SPORTS = ('running', 'rowing')
+
+
+def country_for(db, user_id):
+    """The athlete's country as they typed it, or None"""
+    row = db.query(AthleteProfile.country).filter(AthleteProfile.user_id == user_id).first()
+    return (row[0] if row else None) or None
 
 
 def primary_sport_for(db, user_id):

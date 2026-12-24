@@ -45,6 +45,8 @@ function SettingsModal({ isOpen, onClose, onOpenPromptEditor, onProfileChanged, 
   const [optionalMinutes, setOptionalMinutes] = useState(25);
   const [strengthGoal, setStrengthGoal] = useState('');
   const [savedGoal, setSavedGoal] = useState('');
+  const [country, setCountry] = useState('');
+  const [savedCountry, setSavedCountry] = useState('');
   // {item: {label, note}} for everything the athlete has
   const [equipment, setEquipment] = useState({});
   const [customItem, setCustomItem] = useState('');
@@ -71,6 +73,8 @@ function SettingsModal({ isOpen, onClose, onOpenPromptEditor, onProfileChanged, 
         setOptionalMinutes(profile?.optional_session_minutes || 25);
         setStrengthGoal(profile?.strength_goal || '');
         setSavedGoal(profile?.strength_goal || '');
+        setCountry(profile?.country || '');
+        setSavedCountry(profile?.country || '');
         const owned = {};
         for (const e of profile?.equipment_json || []) {
           if (e?.item) owned[e.item] = { label: e.label || e.item, note: e.note || '' };
@@ -145,6 +149,20 @@ function SettingsModal({ isOpen, onClose, onOpenPromptEditor, onProfileChanged, 
       setStrengthGoal(value);
     } catch {
       setSportError('Could not save your strength goal. Please try again.');
+    }
+  };
+
+  const handleCountryBlur = async () => {
+    const value = country.trim();
+    if (value === savedCountry) return;
+    setSportError('');
+    try {
+      const result = await api.put('/api/athlete-profile', { country: value });
+      if (!result.success) throw new Error(result.error);
+      setSavedCountry(value);
+      setCountry(value);
+    } catch {
+      setSportError('Could not save your country. Please try again.');
     }
   };
 
@@ -297,6 +315,20 @@ function SettingsModal({ isOpen, onClose, onOpenPromptEditor, onProfileChanged, 
                   />
                   <span className="strength-goal-hint">
                     Optional. Strength days build towards this as well as your sport. Saves when you click away.
+                  </span>
+                </label>
+                <label className="strength-goal">
+                  Country
+                  <input
+                    type="text"
+                    value={country}
+                    onChange={e => setCountry(e.target.value)}
+                    onBlur={handleCountryBlur}
+                    placeholder="e.g. Ireland"
+                    autoComplete="country-name"
+                  />
+                  <span className="strength-goal-hint">
+                    Optional. Food estimates and the coach go by what's usual there. Saves when you click away.
                   </span>
                 </label>
                 {sportError && <div className="settings-error">{sportError}</div>}

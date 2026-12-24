@@ -20,7 +20,6 @@ from nutrition import NUTRIENTS, MEALS
 log = logging.getLogger(__name__)
 
 FOOD_PROMPT = """You record one food as an ingredient for someone's nutrition log: its nutrients per 100 g (or per 100 ml for a drink or other liquid) and the portions they'd measure it in.
-They live in Ireland, so assume Irish/UK products and portion sizes unless told otherwise.
 
 They send either a photo of a nutrition label, or a short description ("avocado", "Tesco large eggs", "semi-skimmed milk").
 
@@ -40,7 +39,7 @@ Units: calories in kcal, sodium in mg, everything else in grams. Portion amounts
 If the photo isn't a food or a nutrition label, reply {"name": null}."""
 
 SYSTEM_PROMPT = """You estimate the nutrition of food someone has eaten, from their own short description.
-They live in Ireland, so assume Irish/UK portions and products (e.g. "a slice of wholemeal" is a ~40 g slice of brown bread, "a yoghurt" a 125 g pot) unless they say otherwise.
+Assume typical portions (e.g. "a slice of wholemeal" is a ~40 g slice of brown bread, "a yoghurt" a 125 g pot) unless they say otherwise.
 
 Split the description into separate items, one per food. For each, estimate the amount eaten and its nutrients for that amount.
 Count the fats people forget (butter on bread, oil in cooking) when the description implies them, as their own item.
@@ -190,24 +189,30 @@ def clean_food(data):
     return food
 
 
-def estimate_food(text, image=None):
+def _for_country(prompt, country):
+    if not country:
+        return prompt
+    return f"{prompt}\n\nThey live in {country}: assume the products and portion sizes usual there unless told otherwise."
+
+
+def estimate_food(text, image=None, country=None):
     """An ingredient from a label photo (a data: URL) or a description, per
     100 g/ml with portions, for the athlete to check before saving"""
     text = (text or '').strip()
     if not text and not image:
         raise ValueError('Name the food, or take a photo of its label')
     message = _photo_message(text, image) if image else {'role': 'user', 'content': [{'text': text[:300]}]}
-    return _ask(message, FOOD_PROMPT, 1200, lambda reply: clean_food(_parse_json(reply)))
+    return _ask(message, _for_country(FOOD_PROMPT, country), 1200, lambda reply: clean_food(_parse_json(reply)))
 
 
-def estimate(text, image=None):
+def estimate(text, image=None, country=None):
     """Items and macros for a description, a photo (a data: URL) or both;
     nothing is saved"""
     text = (text or '').strip()
     if not text and not image:
         raise ValueError('Describe what you ate')
     message = _photo_message(text, image) if image else {'role': 'user', 'content': [{'text': text[:1000]}]}
-    return _ask(message, SYSTEM_PROMPT, 1500, _clean_meal)
+    return _ask(message, _for_country(SYSTEM_PROMPT, country), 1500, _clean_meal)
 
 
 def _clean_meal(reply):

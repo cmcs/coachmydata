@@ -751,6 +751,15 @@ def nutrition_repeat():
     return _nutrition(run)
 
 
+def _country(user):
+    from models import country_for
+    db = SessionLocal()
+    try:
+        return country_for(db, user.id)
+    finally:
+        db.close()
+
+
 @app.route('/api/nutrition/parse', methods=['POST'])
 def nutrition_parse():
     """Estimate items and macros from free text and/or a photo (a data: URL
@@ -760,7 +769,7 @@ def nutrition_parse():
         user = require_auth()
         data = request.json or {}
         with ai_usage.tagged(ai_usage.FOOD, user.id, detail='photo' if data.get('image') else 'text'):
-            return jsonify(food_parse.estimate(data.get('text'), data.get('image')))
+            return jsonify(food_parse.estimate(data.get('text'), data.get('image'), _country(user)))
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
 
@@ -802,7 +811,7 @@ def nutrition_food_estimate():
         data = request.json or {}
         with ai_usage.tagged(ai_usage.FOOD, user.id,
                              detail='ingredient_photo' if data.get('image') else 'ingredient'):
-            return jsonify({'food': food_parse.estimate_food(data.get('text'), data.get('image'))})
+            return jsonify({'food': food_parse.estimate_food(data.get('text'), data.get('image'), _country(user))})
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
 
@@ -1343,6 +1352,7 @@ def get_athlete_profile():
             'primary_sport': profile.primary_sport,
             'optional_session_minutes': profile.optional_session_minutes,
             'strength_goal': profile.strength_goal,
+            'country': profile.country,
             'resting_hr': profile.resting_hr,
             'max_hr': profile.max_hr,
             'z2_hr_ceiling': profile.z2_hr_ceiling,
@@ -1385,6 +1395,8 @@ def update_athlete_profile():
             data['optional_session_minutes'] = minutes
         if 'strength_goal' in data:
             data['strength_goal'] = (data['strength_goal'] or '').strip() or None
+        if 'country' in data:
+            data['country'] = (data['country'] or '').strip() or None
 
         profile = db.query(AthleteProfile).filter(AthleteProfile.user_id == user.id).first()
         if not profile:
@@ -1406,7 +1418,7 @@ def update_athlete_profile():
             optional_session.replace_today(db, user.id)
 
         for field in ['date_of_birth', 'gender', 'weight_kg', 'height_cm', 'primary_sport',
-                      'optional_session_minutes', 'strength_goal',
+                      'optional_session_minutes', 'strength_goal', 'country',
                       'resting_hr', 'max_hr', 'z2_hr_ceiling', 'lt_hr_low', 'lt_hr_high',
                       'easy_pace_low', 'easy_pace_high', 'tempo_pace_low', 'tempo_pace_high',
                       'interval_pace_low', 'interval_pace_high', 'race_5k_pace',
