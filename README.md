@@ -133,6 +133,9 @@ To use it from your phone, run it with Docker on a computer or server at home:
 2. `docker compose up -d --build`
 3. Open `http://<the server's address>` and choose a password.
 
+Changed `.env` later? Run `docker compose up -d` to pick it up;
+`docker compose restart` doesn't.
+
 Data lives in `./data`; back it up. Forgotten the password? Delete
 `./data/password` and open the site again to choose a new one. That signs out
 every device, and your data stays.

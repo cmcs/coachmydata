@@ -53,7 +53,7 @@ After Garmin is connected, `App.jsx` shows `SyncingScreen` until the first sync 
 
 ## Auto-sync from Home Assistant
 
-A home automation (Home Assistant here) calls `POST /api/hooks/sync` when it sees a new wake time or a new activity from Garmin. Bearer `SYNC_HOOK_TOKEN`, syncs the `SYNC_HOOK_EMAIL` login only; unset token = 404. Both the hook and the Sync button go through `sync_start.start_sync`: skips while a job started in the last 15 min is pending/running, then the 1-min cooldown.
+A home automation (Home Assistant here) calls `POST /api/hooks/sync` when it sees a new wake time or a new activity from Garmin. Bearer `SYNC_HOOK_TOKEN`, syncs the `SYNC_HOOK_EMAIL` login only; unset token = 404. Both the hook and the Sync button go through `sync_start.start_sync`: skips while a sync is running (its thread is alive, `garmin_sync.ACTIVE_JOBS`, or the job started in the last 15 min), then the 1-min cooldown. A sync is stopped after 5 minutes, a first or full one after 30.
 
 ## Saved Chats
 

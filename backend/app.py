@@ -382,7 +382,7 @@ def setup_configure():
 
         garmin_sync = GarminSync(user, settings, db)
         garmin_sync.setup_user_directory()
-        garmin_sync.sync_async(days=90, sync_job_id=sync_job.id)
+        garmin_sync.sync_async(days=90, sync_job_id=sync_job.id, first=True)
 
         return jsonify({'success': True, 'sync_job_id': sync_job.id, 'message': 'Sync started'})
 

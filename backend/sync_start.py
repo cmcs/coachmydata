@@ -4,11 +4,14 @@ Start a Garmin sync for a user, shared by the Dashboard's Sync button
 """
 from datetime import datetime, timedelta
 
-from garmin_sync import GarminSync
+from sqlalchemy import or_
+
+from garmin_sync import ACTIVE_JOBS, GarminSync
 from models import SyncJob
 
-# A job still 'pending'/'running' after this long is taken as dead (one from
-# 2 Sep 2026 never finished), so it can't block syncing forever. Syncs take ~1 min.
+# A job still 'pending'/'running' after this long, with no sync thread behind it
+# here, is taken as dead (one from 2 Sep 2026 never finished), so it can't block
+# syncing forever. Most syncs take ~1 min; a first or full one up to 30.
 RUNNING_LIMIT = timedelta(minutes=15)
 
 
@@ -17,7 +20,8 @@ def running_sync(db, user_id):
     return db.query(SyncJob).filter(
         SyncJob.user_id == user_id,
         SyncJob.status.in_(['pending', 'running']),
-        SyncJob.started_at >= datetime.utcnow() - RUNNING_LIMIT
+        or_(SyncJob.started_at >= datetime.utcnow() - RUNNING_LIMIT,
+            SyncJob.id.in_(tuple(ACTIVE_JOBS)))
     ).first()
 
 

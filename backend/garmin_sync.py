@@ -13,6 +13,16 @@ from crypto import decrypt_password
 from paths import garmin_dir_for
 import threading
 
+# Jobs whose sync thread is alive in this process (the only one: start.sh), so a
+# long sync isn't taken for a dead one (sync_start.running_sync)
+ACTIVE_JOBS = set()
+
+
+def max_runtime(full=False, first=False):
+    """Seconds before a sync is stopped as stuck, e.g. on Garmin's sign-in. A
+    first or full sync fetches months of data"""
+    return 1800 if full or first else 300
+
 
 class GarminSync:
     """Manages Garmin data syncs for a user"""
@@ -39,7 +49,7 @@ class GarminSync:
         # Restrict permissions
         os.chmod(self.env_file, 0o600)
 
-    def sync(self, days=None, full=False, sync_job_id=None):
+    def sync(self, days=None, full=False, sync_job_id=None, first=False):
         """
         Run garmin-givemydata sync for this user
 
@@ -51,6 +61,7 @@ class GarminSync:
             days: Number of days to sync (None = smart sync)
             full: Force full re-sync (all historic data)
             sync_job_id: SyncJob ID to update progress
+            first: The athlete's first sync, which gets longer to finish
         """
         from models import SyncJob, UserSettings
         from database import SessionLocal
@@ -157,7 +168,7 @@ class GarminSync:
 
                 last_update = time.time()
                 output_lines = []
-                max_runtime = 1800 if full else 300  # 30 min full, 5 min incremental
+                time_limit = max_runtime(full, first)
 
                 while process.poll() is None:
                     # Read any output
@@ -172,9 +183,9 @@ class GarminSync:
                     elapsed = time.time() - start_time
 
                     # Kill process if it exceeds the timeout (e.g. stuck on SSO with bad credentials)
-                    if elapsed > max_runtime:
+                    if elapsed > time_limit:
                         process.kill()
-                        mins = max_runtime // 60
+                        mins = time_limit // 60
                         raise Exception(
                             f"Sync timed out after {mins} minutes — "
                             "Garmin may be unreachable or credentials are invalid. "
@@ -340,12 +351,16 @@ class GarminSync:
         except Exception as e:
             print(f"Warning: Error enriching elevation data (non-fatal): {e}", file=sys.stderr)
 
-    def sync_async(self, days=None, full=False, sync_job_id=None):
+    def sync_async(self, days=None, full=False, sync_job_id=None, first=False):
         """Run sync in background thread"""
-        thread = threading.Thread(
-            target=self.sync,
-            args=(days, full, sync_job_id)
-        )
+        def run():
+            try:
+                self.sync(days, full, sync_job_id, first)
+            finally:
+                ACTIVE_JOBS.discard(sync_job_id)
+
+        ACTIVE_JOBS.add(sync_job_id)
+        thread = threading.Thread(target=run)
         thread.daemon = True
         thread.start()
         return thread

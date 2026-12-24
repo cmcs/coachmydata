@@ -10,7 +10,8 @@ class AISetupError(Exception):
     """The message is for the person using the app, and safe to show"""
 
 
-RESTART = 'in the .env file, then restart the app.'
+# `docker compose restart` keeps the old .env; `up -d` reads the new one
+RESTART = 'in the .env file, then restart the app (with Docker: docker compose up -d).'
 NO_CLAUDE_KEY = f"AI isn't set up: this server has no Claude API key. Add CLAUDE_API_KEY {RESTART}"
 BAD_CLAUDE_KEY = f"Claude didn't accept this server's API key. Check CLAUDE_API_KEY {RESTART}"
 CLAUDE_FORBIDDEN = "This server's Claude API key isn't allowed to do this. Check its access in the Claude Console."
