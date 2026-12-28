@@ -130,11 +130,11 @@ class PlanToolHandler:
             return {'error': str(e)}
 
     def _list_goals(self, params):
-        """List all goals"""
+        """List the active goals"""
         db = SessionLocal()
         try:
             goals = db.query(Goal).filter(
-                Goal.user_id == self.user.id
+                Goal.user_id == self.user.id, Goal.status == 'active'
             ).order_by(Goal.race_date).all()
 
             return {

@@ -191,7 +191,7 @@ class TrainingPlan(Base):
     total_weeks = Column(Integer)
     phase_type = Column(String)  # "preparatory" or "race-specific"
     rationale = Column(Text)  # Why this plan was chosen
-    status = Column(String, default='active')  # 'active', 'completed', 'cancelled'
+    status = Column(String, default='active')  # 'active', 'replaced', 'ended' (its goal is no longer active), 'completed', 'cancelled'
     created_at = Column(DateTime, server_default=func.now())
     updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())
 

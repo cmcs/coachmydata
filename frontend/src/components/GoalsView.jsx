@@ -13,9 +13,11 @@ const FEASIBILITY_STATUS_MESSAGES = [
   'Factoring in your profile…',
 ];
 
-const EMPTY_GOAL = { name: '', race_distance: '10k', race_date: '', target_time: '', notes: '' };
+const STATUS_LABELS = { active: 'Active', achieved: 'Achieved', missed: 'Missed', cancelled: 'Cancelled' };
 
-function GoalsView({ isOpen, onClose, onOpenChat }) {
+const EMPTY_GOAL = { name: '', race_distance: '10k', race_date: '', target_time: '', notes: '', status: 'active' };
+
+function GoalsView({ isOpen, onClose, onOpenChat, onPlanChanged }) {
   const [goals, setGoals] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showNewGoal, setShowNewGoal] = useState(false);
@@ -26,6 +28,7 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
   // The goal in the form: a new one, or `editing` with its fields filled in
   const [draft, setDraft] = useState(EMPTY_GOAL);
   const [editing, setEditing] = useState(null);
+  const [showPast, setShowPast] = useState(false);
   const [planNotice, setPlanNotice] = useState(null); // { goalId, message } after an edit
 
   useEffect(() => {
@@ -133,7 +136,8 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
       race_distance: goal.race_distance,
       race_date: goal.race_date.slice(0, 10),
       target_time: formatTime(goal.target_time_seconds),
-      notes: goal.notes || ''
+      notes: goal.notes || '',
+      status: goal.status
     });
     setEditing(goal);
   };
@@ -155,12 +159,26 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
 
     try {
       if (editing) {
-        const result = await api.updateGoal(editing.id, goalData);
+        const result = await api.updateGoal(editing.id, { ...goalData, status: draft.status });
+        if (draft.status !== editing.status) onPlanChanged?.();
         setPlanNotice(result.plan_notice && { goalId: editing.id, message: result.plan_notice.message });
       } else {
         await api.createGoal(goalData);
       }
       closeForm();
+      loadGoals();
+    } catch (err) {
+      console.error('Failed to save goal:', err);
+      alert('Failed to save goal: ' + err.message);
+    }
+  };
+
+  // A goal that's no longer active ends its plan, so the dashboard reloads it
+  const handleSetStatus = async (goalId, status) => {
+    try {
+      await api.updateGoal(goalId, { status });
+      setPlanNotice(null);
+      onPlanChanged?.();
       loadGoals();
     } catch (err) {
       console.error('Failed to save goal:', err);
@@ -238,6 +256,12 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
   };
 
   if (!isOpen) return null;
+
+  const currentGoals = goals.filter(g => g.status === 'active');
+  const pastGoals = goals.filter(g => g.status !== 'active').reverse(); // latest race first
+
+  // The race's calendar day against today's, both as YYYY-MM-DD
+  const raceDayPassed = (goal) => goal.race_date.slice(0, 10) < new Date().toLocaleDateString('en-CA');
 
   const goalForm = (
     <div className="new-goal-form">
@@ -329,6 +353,21 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
           />
         </div>
 
+        {editing && (
+          <div className="form-group">
+            <label htmlFor="goal-status">Status</label>
+            <select
+              id="goal-status"
+              value={draft.status}
+              onChange={(e) => setDraft({...draft, status: e.target.value})}
+            >
+              {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div className="form-actions">
           <button type="button" className="btn-secondary" onClick={closeForm}>
             Cancel
@@ -338,6 +377,82 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
           </button>
         </div>
       </form>
+    </div>
+  );
+
+  const renderGoal = (goal) => editing?.id === goal.id ? (
+    <div key={goal.id}>{goalForm}</div>
+  ) : (
+    <div key={goal.id} className={`goal-card${goal.active_plan ? ' has-active-plan' : ''}`}>
+      <div className="goal-header">
+        <h3>{goal.name}</h3>
+        <div className="goal-header-actions">
+          <span className={`goal-status ${goal.status}`}>{goal.status}</span>
+          <button
+            className="btn-edit-icon"
+            onClick={() => handleEditGoal(goal)}
+            title="Edit goal"
+            aria-label={`Edit ${goal.name}`}
+          >
+            ✏️
+          </button>
+          <button
+            className="btn-delete-icon"
+            onClick={() => handleDeleteGoal(goal.id, goal.name)}
+            title="Delete goal"
+          >
+            🗑️
+          </button>
+        </div>
+      </div>
+      {goal.active_plan && (
+        <div className="goal-active-plan">
+          📅 <strong>Current training plan</strong>
+          <span>{goal.active_plan}</span>
+        </div>
+      )}
+      <div className="goal-details">
+        <div className="goal-detail">
+          <strong>Distance:</strong> {goal.race_distance.toUpperCase()}
+        </div>
+        <div className="goal-detail">
+          <strong>Date:</strong> {formatDate(goal.race_date)}
+        </div>
+        {goal.target_time_seconds && (
+          <div className="goal-detail">
+            <strong>Target:</strong> {formatTime(goal.target_time_seconds)}
+          </div>
+        )}
+      </div>
+      {goal.notes && (
+        <div className="goal-notes">{goal.notes}</div>
+      )}
+      {planNotice?.goalId === goal.id && (
+        <div className="goal-plan-notice" role="status">{planNotice.message}</div>
+      )}
+      {goal.status === 'active' && raceDayPassed(goal) && (
+        <div className="goal-outcome">
+          <strong>Race day has passed. How did it go?</strong>
+          <div className="goal-outcome-buttons">
+            {['achieved', 'missed', 'cancelled'].map(status => (
+              <button key={status} className="btn-feasibility-ghost" onClick={() => handleSetStatus(goal.id, status)}>
+                {STATUS_LABELS[status]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {goal.status === 'active' && !raceDayPassed(goal) && (
+        <div className="goal-actions">
+          <button
+            className="btn-generate"
+            onClick={() => handleGeneratePlan(goal.id)}
+            disabled={generating === goal.id}
+          >
+            {generating === goal.id ? '⏳ Generating...' : '🤖 Generate Training Plan'}
+          </button>
+        </div>
+      )}
     </div>
   );
 
@@ -363,73 +478,19 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
               {showNewGoal && goalForm}
 
               <div className="goals-list">
-                {goals.length === 0 ? (
+                {currentGoals.length === 0 ? (
                   <div className="empty-state">
-                    <p>No goals yet. Create your first racing goal!</p>
+                    <p>{goals.length ? 'No active goals.' : 'No goals yet. Create your first racing goal!'}</p>
                   </div>
                 ) : (
-                  goals.map(goal => editing?.id === goal.id ? (
-                    <div key={goal.id}>{goalForm}</div>
-                  ) : (
-                    <div key={goal.id} className={`goal-card${goal.active_plan ? ' has-active-plan' : ''}`}>
-                      <div className="goal-header">
-                        <h3>{goal.name}</h3>
-                        <div className="goal-header-actions">
-                          <span className={`goal-status ${goal.status}`}>{goal.status}</span>
-                          <button
-                            className="btn-edit-icon"
-                            onClick={() => handleEditGoal(goal)}
-                            title="Edit goal"
-                            aria-label={`Edit ${goal.name}`}
-                          >
-                            ✏️
-                          </button>
-                          <button
-                            className="btn-delete-icon"
-                            onClick={() => handleDeleteGoal(goal.id, goal.name)}
-                            title="Delete goal"
-                          >
-                            🗑️
-                          </button>
-                        </div>
-                      </div>
-                      {goal.active_plan && (
-                        <div className="goal-active-plan">
-                          📅 <strong>Current training plan</strong>
-                          <span>{goal.active_plan}</span>
-                        </div>
-                      )}
-                      <div className="goal-details">
-                        <div className="goal-detail">
-                          <strong>Distance:</strong> {goal.race_distance.toUpperCase()}
-                        </div>
-                        <div className="goal-detail">
-                          <strong>Date:</strong> {formatDate(goal.race_date)}
-                        </div>
-                        {goal.target_time_seconds && (
-                          <div className="goal-detail">
-                            <strong>Target:</strong> {formatTime(goal.target_time_seconds)}
-                          </div>
-                        )}
-                      </div>
-                      {goal.notes && (
-                        <div className="goal-notes">{goal.notes}</div>
-                      )}
-                      {planNotice?.goalId === goal.id && (
-                        <div className="goal-plan-notice" role="status">{planNotice.message}</div>
-                      )}
-                      <div className="goal-actions">
-                        <button
-                          className="btn-generate"
-                          onClick={() => handleGeneratePlan(goal.id)}
-                          disabled={generating === goal.id}
-                        >
-                          {generating === goal.id ? '⏳ Generating...' : '🤖 Generate Training Plan'}
-                        </button>
-                      </div>
-                    </div>
-                  ))
+                  currentGoals.map(renderGoal)
                 )}
+                {pastGoals.length > 0 && (
+                  <button className="btn-past-goals" onClick={() => setShowPast(!showPast)} aria-expanded={showPast}>
+                    {showPast ? 'Hide past goals' : `Show past goals (${pastGoals.length})`}
+                  </button>
+                )}
+                {showPast && pastGoals.map(renderGoal)}
               </div>
             </>
           )}

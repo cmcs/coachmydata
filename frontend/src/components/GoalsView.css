@@ -162,6 +162,11 @@
   color: #065F46;
 }
 
+.goal-status.missed {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
 .goal-status.cancelled {
   background: #F3F4F6;
   color: #6B7280;
@@ -198,6 +203,32 @@
   margin-top: 1.5rem;
   padding-top: 1rem;
   border-top: 1px solid #E5E7EB;
+}
+
+.goal-outcome {
+  background: #F9FAFB;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  color: #374151;
+  font-size: 0.9375rem;
+}
+
+.goal-outcome-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.btn-past-goals {
+  align-self: flex-start;
+  background: transparent;
+  border: none;
+  padding: 0.25rem 0;
+  color: #667eea;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  text-decoration: underline;
 }
 
 .btn-generate {

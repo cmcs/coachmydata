@@ -52,6 +52,8 @@ function Dashboard({ user, onLogout }) {
         // Load the most recent active plan
         const planDetails = await api.getTrainingPlan(activePlans[0].id);
         setActivePlan(planDetails);
+      } else {
+        setActivePlan(null);
       }
     } catch (err) {
       console.error('Failed to load active plan:', err);
@@ -341,6 +343,7 @@ function Dashboard({ user, onLogout }) {
         isOpen={goalsOpen}
         onClose={() => setGoalsOpen(false)}
         onOpenChat={openChatWith}
+        onPlanChanged={loadActivePlan}
       />
 
       {/* Training Plan View */}
