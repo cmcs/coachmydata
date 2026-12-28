@@ -280,7 +280,19 @@ def extract_activity_data(user_email: str, activity_id: int, user_id: str = None
         conn.close()
 
 
-def get_coaching_context(user_id: str, activity_date: str) -> dict:
+def _workout_for(db, user_id, activity_id, day):
+    """The planned workout an activity was for: the one matched to it (in any of
+    the athlete's plans, newest first), else the active plan's session that day"""
+    from optional_session import planned_session
+    matched = (db.query(TrainingWorkout)
+               .join(TrainingPlan, TrainingPlan.id == TrainingWorkout.plan_id)
+               .filter(TrainingPlan.user_id == user_id,
+                       TrainingWorkout.actual_activity_id == str(activity_id))
+               .order_by(TrainingPlan.created_at.desc()).first())
+    return matched or planned_session(db, user_id, day)
+
+
+def get_coaching_context(user_id: str, activity_id: int, activity_date: str) -> dict:
     """
     Get athlete profile, current goal, training plan, and activity intent
     to provide coaching context for analysis.
@@ -341,13 +353,7 @@ def get_coaching_context(user_id: str, activity_date: str) -> dict:
         activity_intent = None
         activity_date_dt = datetime.strptime(activity_date, '%Y-%m-%d').date()
 
-        # Look for workout on this date
-        workout = db.query(TrainingWorkout).filter(
-            TrainingPlan.user_id == user_id,
-            TrainingWorkout.plan_id == TrainingPlan.id,
-            TrainingPlan.start_date <= datetime.combine(activity_date_dt, datetime.min.time()),
-            TrainingPlan.end_date >= datetime.combine(activity_date_dt, datetime.max.time()),
-        ).first()
+        workout = _workout_for(db, user_id, activity_id, activity_date_dt)
 
         if workout:
             activity_intent = {
