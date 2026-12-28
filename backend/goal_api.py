@@ -10,11 +10,12 @@ from goal_edit import apply_changes
 
 
 def get_goals(user):
-    """Get all goals for user"""
+    """Get all goals for user: the one the active plan is for, then the rest by date, earliest first"""
     db = SessionLocal()
     try:
-        goals = db.query(Goal).filter(Goal.user_id == user.id).order_by(Goal.race_date.desc()).all()
         plan = active_plan(db, user.id)
+        goals = db.query(Goal).filter(Goal.user_id == user.id).order_by(Goal.race_date).all()
+        goals.sort(key=lambda goal: not (plan and plan.goal_id == goal.id))
 
         return jsonify({
             'goals': [{
