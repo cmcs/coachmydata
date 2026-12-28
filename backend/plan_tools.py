@@ -108,7 +108,12 @@ PLAN_TOOLS = [
     {
         'toolSpec': {
             'name': 'get_training_plan',
-            'description': 'Get detailed training plan with all workouts',
+            'description': (
+                'Get a training plan with its workouts, grouped by week. Pass from_week and/or to_week '
+                'to get only the weeks you need; leave both out for questions about the whole plan. '
+                'day_of_week is 0=Monday..6=Sunday. Empty fields are left out: a workout without '
+                'completed or skipped is neither.'
+            ),
             'inputSchema': {
                 'json': {
                     'type': 'object',
@@ -116,6 +121,14 @@ PLAN_TOOLS = [
                         'plan_id': {
                             'type': 'string',
                             'description': 'Training plan ID'
+                        },
+                        'from_week': {
+                            'type': 'integer',
+                            'description': 'First plan week to include (default: the first)'
+                        },
+                        'to_week': {
+                            'type': 'integer',
+                            'description': 'Last plan week to include (default: the last)'
                         }
                     },
                     'required': ['plan_id']
