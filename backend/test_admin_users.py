@@ -212,22 +212,14 @@ def test_first_sign_in_on_a_fresh_install_gets_in_as_admin(db, client, monkeypat
     assert r.headers['Location'] == '/?login_error=not_invited'
 
 
-# ── Coaching prompt: one for everyone, so only admins change it ──────────
+# ── Coaching prompt: everyone sees their own, nobody changes it ──────────
 
-def test_coaching_prompt_needs_a_login_and_only_admins_change_it(db, client, monkeypatch, tmp_path):
-    from pathlib import Path
-    real_path = Path
-    # The routes write <repo>/data/custom_prompt.txt next to backend/app.py: point that at tmp_path
-    monkeypatch.setattr(client.module, 'Path', lambda *a: real_path(tmp_path / 'backend' / 'app.py') if a and str(a[0]).endswith('app.py') else real_path(*a))
+def test_coaching_prompt_is_the_athletes_own_and_read_only(db, client):
     assert client.get('/api/coaching-prompt').status_code == 401
-    assert client.post('/api/coaching-prompt', json={'prompt': 'x'}).status_code == 401
-    assert client.delete('/api/coaching-prompt').status_code == 401
     client.sign_in('u2')
-    assert client.get('/api/coaching-prompt').status_code == 200
-    assert client.post('/api/coaching-prompt', json={'prompt': 'x'}).status_code == 403
-    assert client.delete('/api/coaching-prompt').status_code == 403
+    prompt = client.get('/api/coaching-prompt').get_json()['prompt']
+    name = db.query(User).filter(User.id == 'u2').one().name
+    assert f'- Name: {name}\n' in prompt and '{active_goals}' not in prompt
     client.sign_in('admin')
-    assert client.post('/api/coaching-prompt', json={'prompt': 'custom'}).status_code == 200
-    assert (tmp_path / 'data' / 'custom_prompt.txt').read_text() == 'custom'
-    assert client.delete('/api/coaching-prompt').status_code == 200
-    assert not (tmp_path / 'data' / 'custom_prompt.txt').exists()
+    assert client.post('/api/coaching-prompt', json={'prompt': 'x'}).status_code == 405
+    assert client.delete('/api/coaching-prompt').status_code == 405

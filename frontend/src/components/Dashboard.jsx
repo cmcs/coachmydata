@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { api } from '../api';
 import { setSportIcon } from '../sportIcon';
 import ChatDrawer from './ChatDrawer';
-import PromptEditor from './PromptEditor';
+import CoachingPrompt from './CoachingPrompt';
 import SettingsModal from './SettingsModal';
 import GoalsView from './GoalsView';
 import TrainingPlanView from './TrainingPlanView';
@@ -24,7 +24,7 @@ function Dashboard({ user, onLogout }) {
   const [error, setError] = useState(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInitialMessage, setChatInitialMessage] = useState(null);
-  const [promptEditorOpen, setPromptEditorOpen] = useState(false);
+  const [coachingPromptOpen, setCoachingPromptOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [goalsOpen, setGoalsOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
@@ -330,11 +330,11 @@ function Dashboard({ user, onLogout }) {
       <SettingsModal
         isOpen={settingsOpen}
         onClose={() => setSettingsOpen(false)}
-        onOpenPromptEditor={() => setPromptEditorOpen(true)}
+        onOpenCoachingPrompt={() => setCoachingPromptOpen(true)}
         onProfileChanged={() => loadDashboard()}
         user={user}
       />
-      <PromptEditor isOpen={promptEditorOpen} onClose={() => setPromptEditorOpen(false)} />
+      <CoachingPrompt isOpen={coachingPromptOpen} onClose={() => setCoachingPromptOpen(false)} />
 
       {/* Goals View */}
       <GoalsView

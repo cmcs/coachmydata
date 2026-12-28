@@ -114,30 +114,10 @@ export const api = {
     return res.json();
   },
 
-  // Coaching prompt endpoints
+  // What the coach is told, filled in for this athlete (read-only)
   async getCoachingPrompt() {
     const res = await fetch(`${API_URL}/api/coaching-prompt`, { credentials: 'include' });
     if (!res.ok) throw new Error('Failed to load prompt');
-    return res.json();
-  },
-
-  async updateCoachingPrompt(prompt) {
-    const res = await fetch(`${API_URL}/api/coaching-prompt`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ prompt })
-    });
-    if (!res.ok) throw new Error('Failed to save prompt');
-    return res.json();
-  },
-
-  async resetCoachingPrompt() {
-    const res = await fetch(`${API_URL}/api/coaching-prompt`, {
-      method: 'DELETE',
-      credentials: 'include',
-    });
-    if (!res.ok) throw new Error('Failed to reset prompt');
     return res.json();
   },
 

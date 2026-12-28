@@ -1300,35 +1300,11 @@ def admin_remove_invite(email):
 
 @app.route('/api/coaching-prompt', methods=['GET'])
 def get_coaching_prompt():
-    from coaching_prompt import get_raw_prompt
-    require_auth()
-    return jsonify({'prompt': get_raw_prompt()})
-
-
-@app.route('/api/coaching-prompt', methods=['POST'])
-def update_coaching_prompt():
-    """One prompt for every athlete, so only admins change it"""
-    require_admin()
-    data = request.json
-    custom_prompt = data.get('prompt')
-    if not custom_prompt:
-        return jsonify({'error': 'Prompt required'}), 400
-
-    prompt_file = Path(__file__).parent.parent / 'data' / 'custom_prompt.txt'
-    prompt_file.parent.mkdir(exist_ok=True)
-    with open(prompt_file, 'w') as f:
-        f.write(custom_prompt)
-    return jsonify({'success': True})
-
-
-@app.route('/api/coaching-prompt', methods=['DELETE'])
-def reset_coaching_prompt():
-    from coaching_prompt import get_raw_prompt
-    require_admin()
-    prompt_file = Path(__file__).parent.parent / 'data' / 'custom_prompt.txt'
-    if prompt_file.exists():
-        prompt_file.unlink()
-    return jsonify({'success': True, 'prompt': get_raw_prompt()})
+    """What the coach is told at the start of a chat, filled in for this athlete"""
+    from coaching_prompt import get_system_message
+    user = require_auth()
+    return jsonify({'prompt': get_system_message(
+        user_name=user.name, db_path=garmin_db_for(user.email), user_id=user.id)})
 
 
 # =============================================================================
