@@ -282,14 +282,18 @@ def extract_activity_data(user_email: str, activity_id: int, user_id: str = None
 
 def _workout_for(db, user_id, activity_id, day):
     """The planned workout an activity was for: the one matched to it (in any of
-    the athlete's plans, newest first), else the active plan's session that day"""
+    the athlete's plans, newest first), else the active plan's session that day,
+    unless a different activity was matched to that session"""
     from optional_session import planned_session
     matched = (db.query(TrainingWorkout)
                .join(TrainingPlan, TrainingPlan.id == TrainingWorkout.plan_id)
                .filter(TrainingPlan.user_id == user_id,
                        TrainingWorkout.actual_activity_id == str(activity_id))
                .order_by(TrainingPlan.created_at.desc()).first())
-    return matched or planned_session(db, user_id, day)
+    if matched:
+        return matched
+    planned = planned_session(db, user_id, day)
+    return None if planned and planned.actual_activity_id else planned
 
 
 def get_coaching_context(user_id: str, activity_id: int, activity_date: str) -> dict:

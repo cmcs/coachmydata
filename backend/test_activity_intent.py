@@ -59,6 +59,14 @@ def test_the_matched_session_wins_over_the_days(db):
     assert _planned('u1', 7, '2026-11-10') == 'long'
 
 
+def test_a_second_activity_that_day_is_ad_hoc(db):
+    """The evening walk after the tempo run"""
+    db.query(TrainingWorkout).filter_by(workout_type='tempo').one().actual_activity_id = '5'
+    db.commit()
+    assert _planned('u1', 5, '2026-11-03') == 'tempo'
+    assert _planned('u1', 6, '2026-11-03') is None
+
+
 def test_a_match_in_a_replaced_plan_still_counts(db):
     db.add(TrainingPlan(id='old', user_id='u1', name='old', status='replaced', total_weeks=1,
                         start_date=datetime(2026, 10, 5), end_date=datetime(2026, 10, 11)))
