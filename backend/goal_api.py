@@ -5,6 +5,7 @@ from flask import jsonify, request
 from datetime import datetime
 from models import Goal, TrainingPlan, TrainingWorkout, PlanAdjustment
 from database import SessionLocal
+from active_goals import active_plan
 from goal_edit import apply_changes
 
 
@@ -13,6 +14,7 @@ def get_goals(user):
     db = SessionLocal()
     try:
         goals = db.query(Goal).filter(Goal.user_id == user.id).order_by(Goal.race_date.desc()).all()
+        plan = active_plan(db, user.id)
 
         return jsonify({
             'goals': [{
@@ -23,6 +25,8 @@ def get_goals(user):
                 'target_time_seconds': goal.target_time_seconds,
                 'notes': goal.notes,
                 'status': goal.status,
+                # The name of the active training plan, on the goal it's for
+                'active_plan': plan.name if plan and plan.goal_id == goal.id else None,
                 'created_at': goal.created_at.isoformat() if goal.created_at else None
             } for goal in goals]
         })

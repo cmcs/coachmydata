@@ -94,7 +94,7 @@ Safety rails live in code, coaching in the LLM: `set_targets` refuses a kcal tar
 
 An athlete can have several active goals but one active plan (a new plan marks the old one `replaced`). The chat prompt (`{active_goals}`) and activity reports list every active goal with its date and target, and which one the plan is for (`active_goals.py`): facts only, how much each race matters is between the coach and the athlete. The plan writer sees only its own goal, its notes and the coach's `instructions` (28 Dec 2026).
 
-Goals are edited on the Goals screen (`PUT /api/goals/<id>`) or by the coach (`update_goal`, confirm first), both through `goal_edit.py`. The plan never follows: a change of date, distance or target returns a `plan_notice` saying whether the goal's active plan needs a rebuild or, when the distance changes or the race moves to another week (a rebuild keeps the number of weeks), a new plan. On an edit the feasibility check runs only once the date, distance or target differs from the saved goal.
+Goals are edited on the Goals screen (`PUT /api/goals/<id>`) or by the coach (`update_goal`, confirm first), both through `goal_edit.py`. The plan never follows: a change of date, distance or target returns a `plan_notice` saying whether the goal's active plan needs a rebuild or, when the distance changes or the race moves to another week (a rebuild keeps the number of weeks), a new plan. The Goals screen marks the goal the active plan is for (`active_plan` on `GET /api/goals`). On an edit the feasibility check runs only once the date, distance or target differs from the saved goal.
 
 ## Adapting a Plan Mid-Block
 

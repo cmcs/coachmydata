@@ -109,3 +109,10 @@ def test_the_coach_has_the_tool_and_it_counts_as_a_change():
     from plan_tools import PLAN_TOOLS
     assert 'update_goal' in {t['toolSpec']['name'] for t in PLAN_TOOLS}
     assert 'update_goal' in plan_handler.MUTATING_TOOLS
+
+
+def test_the_goal_the_active_plan_is_for_is_marked(db, put):
+    import app as app_module
+    goals = app_module.app.test_client().get('/api/goals').json['goals']
+    # the half's plan was replaced, so only the marathon has one
+    assert {g['id']: g['active_plan'] for g in goals} == {'full': 'June plan', 'half': None}

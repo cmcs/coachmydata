@@ -371,7 +371,7 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
                   goals.map(goal => editing?.id === goal.id ? (
                     <div key={goal.id}>{goalForm}</div>
                   ) : (
-                    <div key={goal.id} className="goal-card">
+                    <div key={goal.id} className={`goal-card${goal.active_plan ? ' has-active-plan' : ''}`}>
                       <div className="goal-header">
                         <h3>{goal.name}</h3>
                         <div className="goal-header-actions">
@@ -393,6 +393,12 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
                           </button>
                         </div>
                       </div>
+                      {goal.active_plan && (
+                        <div className="goal-active-plan">
+                          📅 <strong>Current training plan</strong>
+                          <span>{goal.active_plan}</span>
+                        </div>
+                      )}
                       <div className="goal-details">
                         <div className="goal-detail">
                           <strong>Distance:</strong> {goal.race_distance.toUpperCase()}

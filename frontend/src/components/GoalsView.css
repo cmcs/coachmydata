@@ -105,6 +105,24 @@
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15);
 }
 
+.goal-card.has-active-plan {
+  border-color: #10B981;
+}
+
+.goal-active-plan {
+  background: #ECFDF5;
+  color: #065F46;
+  border-radius: 0.5rem;
+  padding: 0.625rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+.goal-active-plan span {
+  display: block;
+  margin-top: 0.25rem;
+}
+
 .goal-header {
   display: flex;
   justify-content: space-between;
