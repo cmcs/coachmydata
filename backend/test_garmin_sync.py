@@ -100,3 +100,41 @@ class TestReapProcessGroup:
 
 if __name__ == '__main__':
     pytest.main([__file__, '-v'])
+
+
+def test_the_garmin_login_goes_to_the_sync_without_a_file(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import database
+    import garmin_sync
+    from crypto import encrypt_password
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from models import Base, UserSettings
+
+    engine = create_engine('sqlite:///:memory:', connect_args={'check_same_thread': False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    Session = sessionmaker(bind=engine)
+    monkeypatch.setattr(database, 'SessionLocal', Session)
+    monkeypatch.setenv('DATA_DIR', str(tmp_path))
+    with Session() as db:
+        db.add(UserSettings(user_id='u1', garmin_email='me@example.com', garmin_data_dir='x',
+                            garmin_password_encrypted=encrypt_password('s3cret #=')))
+        db.commit()
+    folder = tmp_path / 'garmin' / 'a@example.com'
+    folder.mkdir(parents=True)
+    (folder / '.env').write_text('GARMIN_PASSWORD=left by an older version\n')
+
+    seen = {}
+
+    def popen(cmd, env, **kwargs):
+        seen.update(env, cmd=cmd, files=[p.name for p in folder.iterdir()])
+        raise OSError('stop here')
+    monkeypatch.setattr(garmin_sync.subprocess, 'Popen', popen)
+    try:
+        GarminSync(SimpleNamespace(id='u1', email='a@example.com'), None, None).sync()
+    except OSError:
+        pass
+    assert (seen['GARMIN_EMAIL'], seen['GARMIN_PASSWORD']) == ('me@example.com', 's3cret #=')
+    assert seen['files'] == [] and 's3cret' not in ' '.join(seen['cmd'])

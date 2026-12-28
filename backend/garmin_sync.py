@@ -38,16 +38,8 @@ class GarminSync:
     def setup_user_directory(self):
         """Initialize user's Garmin data directory"""
         self.data_dir.mkdir(parents=True, exist_ok=True)
-
-        # Decrypt and write Garmin credentials
-        password = decrypt_password(self.settings.garmin_password_encrypted)
-
-        with open(self.env_file, 'w') as f:
-            f.write(f"GARMIN_EMAIL={self.settings.garmin_email}\n")
-            f.write(f"GARMIN_PASSWORD={password}\n")
-
-        # Restrict permissions
-        os.chmod(self.env_file, 0o600)
+        # Until 28 Dec 2026 each sync left the Garmin password here in plain text
+        self.env_file.unlink(missing_ok=True)
 
     def sync(self, days=None, full=False, sync_job_id=None, first=False):
         """
@@ -96,7 +88,6 @@ class GarminSync:
                 sync_job.progress_message = 'Connecting to Garmin Connect...'
                 db.commit()
 
-            # Refresh credentials file from DB before every sync
             self.setup_user_directory()
 
             garmin_dir = Path(__file__).parent.parent / 'garmin-givemydata'
@@ -127,6 +118,10 @@ class GarminSync:
                 raise RuntimeError(f"Refusing to sync: GARMIN_DATA_DIR would be {data_dir_str!r}")
             env = os.environ.copy()
             env['GARMIN_DATA_DIR'] = data_dir_str
+            # The Garmin login goes in the process's environment, never in a file:
+            # the database keeps the password encrypted
+            env['GARMIN_EMAIL'] = self.settings.garmin_email
+            env['GARMIN_PASSWORD'] = decrypt_password(self.settings.garmin_password_encrypted)
 
             # Debug logging
             print(f"DEBUG: Running command: {' '.join(cmd)}", file=sys.stderr, flush=True)
