@@ -139,6 +139,18 @@ export const api = {
     return res.json();
   },
 
+  async updateGoal(goalId, changes) {
+    const res = await fetch(`${API_URL}/api/goals/${goalId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(changes)
+    });
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || 'Failed to save goal');
+    return json;
+  },
+
   async deleteGoal(goalId) {
     const res = await fetch(`${API_URL}/api/goals/${goalId}`, {
       method: 'DELETE',

@@ -15,15 +15,20 @@ def _when(days):
     return f"{round(days / 7)} weeks away"
 
 
+def active_plan(db, user_id):
+    """The athlete's one active training plan, or None"""
+    return (db.query(TrainingPlan)
+            .filter(TrainingPlan.user_id == user_id, TrainingPlan.status == 'active')
+            .order_by(TrainingPlan.created_at.desc()).first())
+
+
 def active_goals_text(db, user_id, day):
     """One line per active goal, earliest race first, counted from `day`; None without any"""
     goals = (db.query(Goal).filter(Goal.user_id == user_id, Goal.status == 'active')
              .order_by(Goal.race_date).all())
     if not goals:
         return None
-    plan = (db.query(TrainingPlan)
-            .filter(TrainingPlan.user_id == user_id, TrainingPlan.status == 'active')
-            .order_by(TrainingPlan.created_at.desc()).first())
+    plan = active_plan(db, user_id)
     lines = []
     for goal in goals:
         race = goal.race_date.date()

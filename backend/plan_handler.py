@@ -6,13 +6,14 @@ from models import Goal, TrainingPlan, TrainingWorkout, PlanAdjustment
 from database import SessionLocal
 from plan_generator import PlanGenerator, plan_monday, _build_workout
 from garmin_workout import normalize_steps
+from goal_edit import apply_changes
 import json
 
 DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 # Tools that change the plan — the chat endpoint tells the UI to reload when
 # one of these succeeds.
-MUTATING_TOOLS = {'create_goal', 'generate_training_plan', 'update_training_plan',
+MUTATING_TOOLS = {'create_goal', 'update_goal', 'generate_training_plan', 'update_training_plan',
                   'mark_workout_complete', 'skip_workout', 'unskip_workout',
                   'reschedule_workouts', 'rebuild_plan_from'}
 
@@ -102,6 +103,7 @@ class PlanToolHandler:
         handlers = {
             'list_goals': self._list_goals,
             'create_goal': self._create_goal,
+            'update_goal': self._update_goal,
             'generate_training_plan': self._generate_training_plan,
             'list_training_plans': self._list_training_plans,
             'get_training_plan': self._get_training_plan,
@@ -173,6 +175,33 @@ class PlanToolHandler:
                 'goal_id': goal.id,
                 'message': f'Goal "{goal.name}" created successfully'
             }
+        finally:
+            db.close()
+
+    def _update_goal(self, params):
+        """Change a goal's details; the training plan is left as it is"""
+        db = SessionLocal()
+        try:
+            goal = db.query(Goal).filter(Goal.id == params['goal_id'],
+                                         Goal.user_id == self.user.id).first()
+            if not goal:
+                return {'error': 'Goal not found'}
+            notice = apply_changes(db, goal, {k: v for k, v in params.items() if k != 'status'})
+            db.commit()
+            result = {
+                'success': True,
+                'goal': {
+                    'id': goal.id,
+                    'name': goal.name,
+                    'race_distance': goal.race_distance,
+                    'race_date': goal.race_date.date().isoformat(),
+                    'target_time_seconds': goal.target_time_seconds,
+                    'notes': goal.notes
+                }
+            }
+            if notice:
+                result['plan_notice'] = notice
+            return result
         finally:
             db.close()
 

@@ -75,6 +75,34 @@ PLAN_TOOLS = [
     },
     {
         'toolSpec': {
+            'name': 'update_goal',
+            'description': (
+                'Change an existing goal: pass only the fields to change. Use this rather than creating '
+                'a second goal for the same race. ALWAYS show the change and ask for user confirmation '
+                'first. The training plan is not changed: if the result has a plan_notice, tell the '
+                'athlete what the plan needs and let them decide.'
+            ),
+            'inputSchema': {
+                'json': {
+                    'type': 'object',
+                    'properties': {
+                        'goal_id': {'type': 'string', 'description': 'Goal ID, from list_goals'},
+                        'name': {'type': 'string'},
+                        'race_distance': {'type': 'string', 'enum': ['5k', '10k', 'half', 'marathon']},
+                        'race_date': {'type': 'string', 'description': 'Race date in YYYY-MM-DD format'},
+                        'target_time_seconds': {
+                            'type': 'integer',
+                            'description': 'Target finish time in seconds; 0 removes the target'
+                        },
+                        'notes': {'type': 'string', 'description': 'Replaces the existing notes'}
+                    },
+                    'required': ['goal_id']
+                }
+            }
+        }
+    },
+    {
+        'toolSpec': {
             'name': 'generate_training_plan',
             'description': 'Generate an AI training plan for a goal. Analyzes current fitness and creates a structured plan. ALWAYS ask for user confirmation before generating.',
             'inputSchema': {

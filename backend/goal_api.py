@@ -5,6 +5,8 @@ from flask import jsonify, request
 from datetime import datetime
 from models import Goal, TrainingPlan, TrainingWorkout, PlanAdjustment
 from database import SessionLocal
+from active_goals import active_plan
+from goal_edit import apply_changes
 
 
 def get_goals(user):
@@ -12,6 +14,7 @@ def get_goals(user):
     db = SessionLocal()
     try:
         goals = db.query(Goal).filter(Goal.user_id == user.id).order_by(Goal.race_date.desc()).all()
+        plan = active_plan(db, user.id)
 
         return jsonify({
             'goals': [{
@@ -22,6 +25,8 @@ def get_goals(user):
                 'target_time_seconds': goal.target_time_seconds,
                 'notes': goal.notes,
                 'status': goal.status,
+                # The name of the active training plan, on the goal it's for
+                'active_plan': plan.name if plan and plan.goal_id == goal.id else None,
                 'created_at': goal.created_at.isoformat() if goal.created_at else None
             } for goal in goals]
         })
@@ -79,20 +84,10 @@ def update_goal(user, goal_id):
         if not goal:
             return jsonify({'error': 'Goal not found'}), 404
 
-        data = request.json
-
-        if 'name' in data:
-            goal.name = data['name']
-        if 'race_distance' in data:
-            goal.race_distance = data['race_distance']
-        if 'race_date' in data:
-            goal.race_date = datetime.fromisoformat(data['race_date'].replace('Z', '+00:00'))
-        if 'target_time_seconds' in data:
-            goal.target_time_seconds = data['target_time_seconds']
-        if 'notes' in data:
-            goal.notes = data['notes']
-        if 'status' in data:
-            goal.status = data['status']
+        try:
+            plan_notice = apply_changes(db, goal, request.json)
+        except ValueError as e:
+            return jsonify({'error': str(e)}), 400
 
         db.commit()
         db.refresh(goal)
@@ -107,7 +102,8 @@ def update_goal(user, goal_id):
                 'target_time_seconds': goal.target_time_seconds,
                 'notes': goal.notes,
                 'status': goal.status
-            }
+            },
+            'plan_notice': plan_notice
         })
     except Exception as e:
         db.rollback()
