@@ -8,6 +8,9 @@ if not os.getenv('ENCRYPTION_KEY'):
     from cryptography.fernet import Fernet
     os.environ['ENCRYPTION_KEY'] = Fernet.generate_key().decode()
 
+if not os.getenv('FLASK_SECRET_KEY'):  # app.py won't start without one
+    os.environ['FLASK_SECRET_KEY'] = 'only-for-tests'
+
 
 @pytest.fixture(autouse=True)
 def _no_quick_model(monkeypatch):

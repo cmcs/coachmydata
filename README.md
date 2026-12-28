@@ -228,7 +228,7 @@ development only, `.env.dev` (see `.env.dev.example`). The main ones:
 | `LLM_PROVIDER` | `anthropic` (the default in the template), `bedrock` or `gemini` |
 | `CLAUDE_API_KEY`, `PLAN_MODEL` | Claude API key; model used for plan generation |
 | `ENCRYPTION_KEY` | encrypts stored Garmin passwords; keep it, never change it |
-| `FLASK_SECRET_KEY` | session cookies |
+| `FLASK_SECRET_KEY` | signs login cookies; the app won't start without it |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in ([guide](docs/google-sign-in.md)); empty = one password |
 | `SITE_DOMAIN`, `CADDYFILE` | HTTPS through Caddy, or plain HTTP at home ([guide](docs/https.md)) |
 | `GEMINI_API_KEY` | optional: Gemini's free tier for the Free chat mode and quick jobs |

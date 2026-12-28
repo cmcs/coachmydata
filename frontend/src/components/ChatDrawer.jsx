@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { marked } from 'marked';
+import DOMPurify from 'dompurify';
 import { api } from '../api';
 import './ChatDrawer.css';
 
-// Configure marked for safe rendering
+// marked lets HTML in a reply through as it is: DOMPurify cleans it before it's shown
 marked.setOptions({
   breaks: true,
   gfm: true
@@ -298,7 +299,7 @@ function ChatDrawer({ isOpen, onClose, initialMessage, onConsumeInitialMessage, 
                 {msg.role === 'assistant' ? (
                   <div
                     className="message-content"
-                    dangerouslySetInnerHTML={{ __html: marked.parse(msg.content) }}
+                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(marked.parse(msg.content)) }}
                   />
                 ) : (
                   <div className="message-content">

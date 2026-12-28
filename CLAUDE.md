@@ -19,7 +19,7 @@ AI-powered running coach app. React + Vite frontend, Flask backend, SQLite datab
 ./start    # (re)starts backend via scripts/dev.sh (data-dev/, dev login) + Vite
 ```
 
-Tests: `cd backend && ./venv/bin/python -m pytest` (no settings needed: conftest supplies a throwaway `ENCRYPTION_KEY`; CI runs them and the frontend build, `.github/workflows/ci.yml`)
+Tests: `cd backend && ./venv/bin/python -m pytest` (no settings needed: conftest supplies a throwaway `ENCRYPTION_KEY` and `FLASK_SECRET_KEY`; CI runs them and the frontend build, `.github/workflows/ci.yml`)
 
 Production is the `coachmydata` Container Station app on a QNAP NAS, deployed with `scripts/deploy-prod.sh`; the host, its paths and the site's domain are in `deploy/prod.env` (not committed; template `deploy/prod.env.example`). See `DEPLOY.md`. Details of this machine's own setup are in `CLAUDE.local.md` and `DEPLOY.local.md` when present. In the container, `backend/start.sh` gives `app` (UID 1000) anything in `/app/data` it doesn't own, drops from root to `app` with `setpriv`, runs the migrations and starts gunicorn with one worker and 8 threads (one process: syncs run in its threads and the Garmin session lock is in memory). Dev still runs `python app.py`. Run `docker exec` with `-u app`, or start.sh re-owns what it wrote on the next restart.
 

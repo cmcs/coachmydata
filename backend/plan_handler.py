@@ -212,7 +212,7 @@ class PlanToolHandler:
             goal_id = params['goal_id']
 
             # Check if goal exists
-            goal = db.query(Goal).filter(Goal.id == goal_id).first()
+            goal = db.query(Goal).filter(Goal.id == goal_id, Goal.user_id == self.user.id).first()
             if not goal:
                 return {'error': 'Goal not found'}
 
