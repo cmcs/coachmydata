@@ -90,6 +90,7 @@ function PromptEditor({ isOpen, onClose }) {
                   <li><code>{'{current_date}'}</code> / <code>{'{season}'}</code> / <code>{'{season_context}'}</code></li>
                   <li><code>{'{sport_intro}'}</code> / <code>{'{sport_focus}'}</code> / <code>{'{sport_closing}'}</code> — running or rowing coach text, per athlete's primary sport</li>
                   <li><code>{'{athlete_name}'}</code> / <code>{'{age}'}</code> / <code>{'{gender}'}</code> / <code>{'{location}'}</code></li>
+                  <li><code>{'{active_goals}'}</code> — every active goal, and which one the training plan is for</li>
                   <li><code>{'{primary_goal}'}</code> / <code>{'{next_race_name}'}</code> / <code>{'{next_race_date}'}</code> / <code>{'{weeks_to_race}'}</code></li>
                   <li><code>{'{last_race_name}'}</code> / <code>{'{last_race_time}'}</code> / <code>{'{last_race_date}'}</code></li>
                   <li><code>{'{current_vdot}'}</code> / <code>{'{vdot_source}'}</code> / <code>{'{garmin_vo2max}'}</code> / <code>{'{garmin_5k_prediction}'}</code></li>

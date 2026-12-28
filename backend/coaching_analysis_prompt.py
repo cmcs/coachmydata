@@ -137,16 +137,8 @@ Pace/HR Drift:
 
     # Format goal context
     goal_str = ""
-    weeks_until_race = None
-    if coaching_context['current_goal']:
-        goal = coaching_context['current_goal']
-        weeks_until_race = goal['weeks_until_race']
-        goal_str = f"""
-Current Goal:
-  Race: {goal['race']} on {goal['race_date']}
-  Target time: {goal['target_time']}
-  Weeks until race: {goal['weeks_until_race']}
-"""
+    if coaching_context.get('goals'):
+        goal_str = f"\nActive goals, counted from the day of this activity:\n{coaching_context['goals']}\n"
 
     # Format activity intent
     intent_str = ""
@@ -178,8 +170,8 @@ Activity Intent: Planned {workout['type']} workout
 
     # Add temporal context for past activities
     temporal_context = ""
-    if weeks_until_race is not None and weeks_until_race > 0:
-        temporal_context = f"\nIMPORTANT: This activity happened {weeks_until_race} weeks before the target race. Analyze what happened and what the athlete can learn, NOT as a mistake but as a data point in their training. If this was a race effort, acknowledge its value for fitness data while noting recovery needs."
+    if goal_str:
+        temporal_context = "\nIMPORTANT: Read this activity as part of the training for the goals above. Analyze what happened and what the athlete can learn, NOT as a mistake but as a data point in their training. If this was a race effort, acknowledge its value for fitness data while noting recovery needs."
 
     rowing_str = _rowing_section(rowing_session) if rowing_session else ""
     weather_str = weather_section(conditions) if conditions else ""
