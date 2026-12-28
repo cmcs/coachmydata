@@ -186,12 +186,10 @@ Activity Intent: Planned {workout['type']} workout
 Analyze this activity and provide coaching insights. Consider:
 1. Did the athlete execute the intended workout correctly?
 2. How did actual performance compare to target paces and zones?
-3. Any pacing mistakes (started too fast, negative splits when shouldn't, etc)? Look at minute-by-minute pace data to detect early pace surges.
-4. Any HR management issues (too high for easy run, didn't reach target zone)?
-5. Any form issues evident from running dynamics?
-6. What can be learned from this activity for future training?
-7. For races: Assess execution, pacing strategy, and effort level. Note: unplanned races are data-gathering opportunities but require adequate recovery.
-8. If weather is given: did heat, wind or rain explain slower stretches or a higher HR? Use the headwind figures to judge pace into and out of the wind.
+3. What do the pacing (including minute by minute), heart rate and running dynamics show about how the session went?
+4. What can be learned from this activity for future training?
+5. For races: Assess execution, pacing strategy, and effort level. Note: unplanned races are data-gathering opportunities but require adequate recovery.
+6. If weather is given: did heat, wind or rain explain slower stretches or a higher HR? Use the headwind figures to judge pace into and out of the wind.
 
 Return your analysis as a JSON object with this exact structure:
 {{
