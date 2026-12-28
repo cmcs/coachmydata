@@ -157,7 +157,7 @@ class PlanGenerator:
     def generate_plan(self, goal_id, instructions=None):
         db = SessionLocal()
         try:
-            goal = db.query(Goal).filter(Goal.id == goal_id).first()
+            goal = db.query(Goal).filter(Goal.id == goal_id, Goal.user_id == self.user.id).first()
             if not goal:
                 raise ValueError("Goal not found")
 

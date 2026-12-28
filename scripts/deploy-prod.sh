@@ -65,8 +65,10 @@ git ls-files -z --recurse-submodules \
       echo '$SHA' > '$BASE/DEPLOYED'"
 
 echo "==> Building images on $HOST"
+# --pull: a newer Python base image brings its security updates, and the packages
+# installed on top (Chromium) are then reinstalled at their latest too
 ssh "$HOST" "set -e; export PATH='$DOCKER_BIN':\$PATH DOCKER_CONFIG='$BASE/.docker'; cd '$BASE/src'
-  docker build --progress=plain -t coachmydata-app:latest -t coachmydata-app:$SHA .
+  docker build --pull --progress=plain -t coachmydata-app:latest -t coachmydata-app:$SHA .
   docker build --progress=plain -t coachmydata-caddy:latest -f Dockerfile.caddy ."
 
 if [ "$BUILD_ONLY" = 1 ]; then

@@ -22,7 +22,13 @@ IN_CONTAINER = Path('/.dockerenv').exists()
 # Initialize Flask app
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
-app.config['SECRET_KEY'] = os.getenv('FLASK_SECRET_KEY', 'dev-secret-key')
+# Signs the login cookies. No default: this code is public, so anyone could forge
+# a login on a server running with one
+app.config['SECRET_KEY'] = os.getenv('FLASK_SECRET_KEY')
+if not app.config['SECRET_KEY']:
+    raise RuntimeError(
+        'FLASK_SECRET_KEY is not set, refusing to start. Generate one with: '
+        'python3 -c "import secrets; print(secrets.token_hex(32))"')
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 # The largest upload is a food photo, resized in the browser to 1568 px (about 1-2 MB as base64)
 app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
@@ -1597,7 +1603,7 @@ def get_plan_endpoint(plan_id):
 
 @app.route('/api/workouts/<workout_id>/send-to-garmin', methods=['POST'])
 def send_workout_to_garmin(workout_id):
-    from models import TrainingWorkout
+    from models import TrainingPlan, TrainingWorkout
     from garmin_connect_api import push_workout_via_selenium
 
     user = require_auth()
@@ -1606,7 +1612,8 @@ def send_workout_to_garmin(workout_id):
 
     db = SessionLocal()
     try:
-        workout = db.query(TrainingWorkout).filter(TrainingWorkout.id == workout_id).first()
+        workout = db.query(TrainingWorkout).join(TrainingPlan, TrainingWorkout.plan_id == TrainingPlan.id).filter(
+            TrainingWorkout.id == workout_id, TrainingPlan.user_id == user.id).first()
         if not workout:
             return jsonify({'error': 'Workout not found'}), 404
 
