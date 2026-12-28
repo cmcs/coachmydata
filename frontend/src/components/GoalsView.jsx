@@ -13,6 +13,8 @@ const FEASIBILITY_STATUS_MESSAGES = [
   'Factoring in your profile…',
 ];
 
+const EMPTY_GOAL = { name: '', race_distance: '10k', race_date: '', target_time: '', notes: '' };
+
 function GoalsView({ isOpen, onClose, onOpenChat }) {
   const [goals, setGoals] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -21,13 +23,10 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
   const [feasibility, setFeasibility] = useState({ status: 'idle' });
   const [feasibilityStatusIdx, setFeasibilityStatusIdx] = useState(0);
 
-  const [newGoal, setNewGoal] = useState({
-    name: '',
-    race_distance: '10k',
-    race_date: '',
-    target_time: '',
-    notes: ''
-  });
+  // The goal in the form: a new one, or `editing` with its fields filled in
+  const [draft, setDraft] = useState(EMPTY_GOAL);
+  const [editing, setEditing] = useState(null);
+  const [planNotice, setPlanNotice] = useState(null); // { goalId, message } after an edit
 
   useEffect(() => {
     if (isOpen) {
@@ -49,11 +48,16 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
   // Only assesses once distance + date + a valid target time are all
   // present (a target time is otherwise optional and skips this entirely —
   // see docs/design/goal-feasibility.md Decisions #3). Re-fires on any
-  // change to those fields, including "Use this target instead" below.
+  // change to those fields, including "Use this target instead" below. It's a
+  // paid call, so an edit that leaves all three as saved doesn't make it.
   useEffect(() => {
-    const seconds = parseTimeToSeconds(newGoal.target_time);
+    const seconds = parseTimeToSeconds(draft.target_time);
 
-    if (!newGoal.race_distance || !newGoal.race_date || !seconds) {
+    const asSaved = editing && draft.race_distance === editing.race_distance
+      && draft.race_date === editing.race_date.slice(0, 10)
+      && seconds === editing.target_time_seconds;
+
+    if (!draft.race_distance || !draft.race_date || !seconds || asSaved) {
       setFeasibility({ status: 'idle' });
       return;
     }
@@ -66,8 +70,8 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
     const timer = setTimeout(async () => {
       try {
         const result = await api.assessGoalFeasibility({
-          race_distance: newGoal.race_distance,
-          race_date: new Date(newGoal.race_date).toISOString(),
+          race_distance: draft.race_distance,
+          race_date: new Date(draft.race_date).toISOString(),
           target_time_seconds: seconds,
         });
         setFeasibility({ status: 'ready', ...result });
@@ -78,7 +82,7 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
     }, 700);
 
     return () => clearTimeout(timer);
-  }, [newGoal.race_distance, newGoal.race_date, newGoal.target_time]);
+  }, [draft.race_distance, draft.race_date, draft.target_time, editing]);
 
   useEffect(() => {
     if (feasibility.status !== 'loading') return;
@@ -108,54 +112,71 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
     return null;
   };
 
-  const handleCreateGoal = async (e) => {
+  const closeForm = () => {
+    setShowNewGoal(false);
+    setEditing(null);
+    setDraft(EMPTY_GOAL);
+    setFeasibility({ status: 'idle' });
+  };
+
+  const handleNewGoal = () => {
+    closeForm();
+    setPlanNotice(null);
+    setShowNewGoal(true);
+  };
+
+  const handleEditGoal = (goal) => {
+    closeForm();
+    setPlanNotice(null);
+    setDraft({
+      name: goal.name,
+      race_distance: goal.race_distance,
+      race_date: goal.race_date.slice(0, 10),
+      target_time: formatTime(goal.target_time_seconds),
+      notes: goal.notes || ''
+    });
+    setEditing(goal);
+  };
+
+  const handleSaveGoal = async (e) => {
     e.preventDefault();
 
     // Advisory only (Decisions #2) — a verdict never blocks saving. This
     // only guards against submitting while the check is still in flight.
     if (feasibility.status === 'loading') return;
 
-    try {
-      const goalData = {
-        name: newGoal.name,
-        race_distance: newGoal.race_distance,
-        race_date: new Date(newGoal.race_date).toISOString(),
-        target_time_seconds: parseTimeToSeconds(newGoal.target_time),
-        notes: newGoal.notes
-      };
+    const goalData = {
+      name: draft.name,
+      race_distance: draft.race_distance,
+      race_date: new Date(draft.race_date).toISOString(),
+      target_time_seconds: parseTimeToSeconds(draft.target_time),
+      notes: draft.notes
+    };
 
-      await api.createGoal(goalData);
-      setShowNewGoal(false);
-      setNewGoal({
-        name: '',
-        race_distance: '10k',
-        race_date: '',
-        target_time: '',
-        notes: ''
-      });
-      setFeasibility({ status: 'idle' });
+    try {
+      if (editing) {
+        const result = await api.updateGoal(editing.id, goalData);
+        setPlanNotice(result.plan_notice && { goalId: editing.id, message: result.plan_notice.message });
+      } else {
+        await api.createGoal(goalData);
+      }
+      closeForm();
       loadGoals();
     } catch (err) {
-      console.error('Failed to create goal:', err);
-      alert('Failed to create goal');
+      console.error('Failed to save goal:', err);
+      alert('Failed to save goal: ' + err.message);
     }
-  };
-
-  const handleCancelNewGoal = () => {
-    setShowNewGoal(false);
-    setNewGoal({ name: '', race_distance: '10k', race_date: '', target_time: '', notes: '' });
-    setFeasibility({ status: 'idle' });
   };
 
   const handleUseSuggestedTarget = () => {
     if (feasibility.status !== 'ready' || !feasibility.suggested_target_seconds) return;
-    setNewGoal({ ...newGoal, target_time: formatTime(feasibility.suggested_target_seconds) });
+    setDraft({ ...draft, target_time: formatTime(feasibility.suggested_target_seconds) });
   };
 
   const handleDiscussInChat = () => {
     if (feasibility.status !== 'ready') return;
-    const distanceLabel = DISTANCE_LABELS[newGoal.race_distance] || newGoal.race_distance;
-    const message = `I'm considering a ${distanceLabel} in ${newGoal.target_time} on ${newGoal.race_date}. ` +
+    const distanceLabel = DISTANCE_LABELS[draft.race_distance] || draft.race_distance;
+    const message = `I'm considering a ${distanceLabel} in ${draft.target_time} on ${draft.race_date}. ` +
       `You said: "${feasibility.narrative}" — can we talk through it?`;
     onOpenChat?.(message);
     // Close (not cancel) so the chat drawer isn't stacked underneath this
@@ -171,7 +192,8 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
 
     setGenerating(goalId);
     try {
-      const result = await api.generatePlan(goalId);
+      await api.generatePlan(goalId);
+      setPlanNotice(null);
       alert('Training plan generated! Check the Training Plans section.');
       loadGoals();
     } catch (err) {
@@ -217,6 +239,108 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
 
   if (!isOpen) return null;
 
+  const goalForm = (
+    <div className="new-goal-form">
+      <h3>{editing ? 'Edit Goal' : 'Create New Goal'}</h3>
+      <form onSubmit={handleSaveGoal}>
+        <div className="form-group">
+          <label>Goal Name</label>
+          <input
+            type="text"
+            value={draft.name}
+            onChange={(e) => setDraft({...draft, name: e.target.value})}
+            placeholder="e.g., Spring Half Marathon"
+            required
+          />
+        </div>
+
+        <div className="form-row">
+          <div className="form-group">
+            <label>Distance</label>
+            <select
+              value={draft.race_distance}
+              onChange={(e) => setDraft({...draft, race_distance: e.target.value})}
+            >
+              <option value="5k">5K</option>
+              <option value="10k">10K</option>
+              <option value="half">Half Marathon</option>
+              <option value="marathon">Marathon</option>
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label>Race Date</label>
+            <input
+              type="date"
+              value={draft.race_date}
+              onChange={(e) => setDraft({...draft, race_date: e.target.value})}
+              required
+            />
+          </div>
+        </div>
+
+        <div className="form-group">
+          <label>Target Time (optional)</label>
+          <input
+            type="text"
+            value={draft.target_time}
+            onChange={(e) => setDraft({...draft, target_time: e.target.value})}
+            placeholder="e.g., 40:00 or 1:30:00"
+          />
+          <small className="form-help">Format: MM:SS or HH:MM:SS</small>
+        </div>
+
+        {feasibility.status === 'loading' && (
+          <div className="feasibility-panel feasibility-loading">
+            <span className="feasibility-spinner" />
+            <span>{FEASIBILITY_STATUS_MESSAGES[feasibilityStatusIdx]}</span>
+          </div>
+        )}
+
+        {feasibility.status === 'error' && (
+          <div className="feasibility-panel feasibility-error">
+            Couldn't check feasibility right now — you can still save this goal.
+          </div>
+        )}
+
+        {feasibility.status === 'ready' && (
+          <div className={`feasibility-panel feasibility-card ${feasibility.verdict}`}>
+            <span className="feasibility-label">{feasibility.verdict}</span>
+            <p className="feasibility-narrative">{feasibility.narrative}</p>
+            <div className="feasibility-actions">
+              {feasibility.suggested_target_seconds && (
+                <button type="button" className="btn-feasibility" onClick={handleUseSuggestedTarget}>
+                  Use {formatTime(feasibility.suggested_target_seconds)} instead
+                </button>
+              )}
+              <button type="button" className="btn-feasibility-ghost" onClick={handleDiscussInChat}>
+                Discuss with Coach Assistant
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="form-group">
+          <label>Notes (optional)</label>
+          <textarea
+            value={draft.notes}
+            onChange={(e) => setDraft({...draft, notes: e.target.value})}
+            placeholder="Additional context about this goal..."
+          />
+        </div>
+
+        <div className="form-actions">
+          <button type="button" className="btn-secondary" onClick={closeForm}>
+            Cancel
+          </button>
+          <button type="submit" className="btn-primary" disabled={feasibility.status === 'loading'}>
+            {feasibility.status === 'loading' ? 'Checking…' : editing ? 'Save Changes' : 'Create Goal'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal-content goals-modal" onClick={(e) => e.stopPropagation()}>
@@ -231,112 +355,12 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
           ) : (
             <>
               <div className="goals-header">
-                <button className="btn-primary" onClick={() => setShowNewGoal(true)}>
+                <button className="btn-primary" onClick={handleNewGoal}>
                   + New Goal
                 </button>
               </div>
 
-              {showNewGoal && (
-                <div className="new-goal-form">
-                  <h3>Create New Goal</h3>
-                  <form onSubmit={handleCreateGoal}>
-                    <div className="form-group">
-                      <label>Goal Name</label>
-                      <input
-                        type="text"
-                        value={newGoal.name}
-                        onChange={(e) => setNewGoal({...newGoal, name: e.target.value})}
-                        placeholder="e.g., Spring Half Marathon"
-                        required
-                      />
-                    </div>
-
-                    <div className="form-row">
-                      <div className="form-group">
-                        <label>Distance</label>
-                        <select
-                          value={newGoal.race_distance}
-                          onChange={(e) => setNewGoal({...newGoal, race_distance: e.target.value})}
-                        >
-                          <option value="5k">5K</option>
-                          <option value="10k">10K</option>
-                          <option value="half">Half Marathon</option>
-                          <option value="marathon">Marathon</option>
-                        </select>
-                      </div>
-
-                      <div className="form-group">
-                        <label>Race Date</label>
-                        <input
-                          type="date"
-                          value={newGoal.race_date}
-                          onChange={(e) => setNewGoal({...newGoal, race_date: e.target.value})}
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="form-group">
-                      <label>Target Time (optional)</label>
-                      <input
-                        type="text"
-                        value={newGoal.target_time}
-                        onChange={(e) => setNewGoal({...newGoal, target_time: e.target.value})}
-                        placeholder="e.g., 40:00 or 1:30:00"
-                      />
-                      <small className="form-help">Format: MM:SS or HH:MM:SS</small>
-                    </div>
-
-                    {feasibility.status === 'loading' && (
-                      <div className="feasibility-panel feasibility-loading">
-                        <span className="feasibility-spinner" />
-                        <span>{FEASIBILITY_STATUS_MESSAGES[feasibilityStatusIdx]}</span>
-                      </div>
-                    )}
-
-                    {feasibility.status === 'error' && (
-                      <div className="feasibility-panel feasibility-error">
-                        Couldn't check feasibility right now — you can still save this goal.
-                      </div>
-                    )}
-
-                    {feasibility.status === 'ready' && (
-                      <div className={`feasibility-panel feasibility-card ${feasibility.verdict}`}>
-                        <span className="feasibility-label">{feasibility.verdict}</span>
-                        <p className="feasibility-narrative">{feasibility.narrative}</p>
-                        <div className="feasibility-actions">
-                          {feasibility.suggested_target_seconds && (
-                            <button type="button" className="btn-feasibility" onClick={handleUseSuggestedTarget}>
-                              Use {formatTime(feasibility.suggested_target_seconds)} instead
-                            </button>
-                          )}
-                          <button type="button" className="btn-feasibility-ghost" onClick={handleDiscussInChat}>
-                            Discuss with Coach Assistant
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="form-group">
-                      <label>Notes (optional)</label>
-                      <textarea
-                        value={newGoal.notes}
-                        onChange={(e) => setNewGoal({...newGoal, notes: e.target.value})}
-                        placeholder="Additional context about this goal..."
-                      />
-                    </div>
-
-                    <div className="form-actions">
-                      <button type="button" className="btn-secondary" onClick={handleCancelNewGoal}>
-                        Cancel
-                      </button>
-                      <button type="submit" className="btn-primary" disabled={feasibility.status === 'loading'}>
-                        {feasibility.status === 'loading' ? 'Checking…' : 'Create Goal'}
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              )}
+              {showNewGoal && goalForm}
 
               <div className="goals-list">
                 {goals.length === 0 ? (
@@ -344,12 +368,22 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
                     <p>No goals yet. Create your first racing goal!</p>
                   </div>
                 ) : (
-                  goals.map(goal => (
+                  goals.map(goal => editing?.id === goal.id ? (
+                    <div key={goal.id}>{goalForm}</div>
+                  ) : (
                     <div key={goal.id} className="goal-card">
                       <div className="goal-header">
                         <h3>{goal.name}</h3>
                         <div className="goal-header-actions">
                           <span className={`goal-status ${goal.status}`}>{goal.status}</span>
+                          <button
+                            className="btn-edit-icon"
+                            onClick={() => handleEditGoal(goal)}
+                            title="Edit goal"
+                            aria-label={`Edit ${goal.name}`}
+                          >
+                            ✏️
+                          </button>
                           <button
                             className="btn-delete-icon"
                             onClick={() => handleDeleteGoal(goal.id, goal.name)}
@@ -374,6 +408,9 @@ function GoalsView({ isOpen, onClose, onOpenChat }) {
                       </div>
                       {goal.notes && (
                         <div className="goal-notes">{goal.notes}</div>
+                      )}
+                      {planNotice?.goalId === goal.id && (
+                        <div className="goal-plan-notice" role="status">{planNotice.message}</div>
                       )}
                       <div className="goal-actions">
                         <button
