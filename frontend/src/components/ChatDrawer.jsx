@@ -1,14 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
-import { marked } from 'marked';
-import DOMPurify from 'dompurify';
+import { renderReply } from '../renderReply';
 import { api } from '../api';
 import './ChatDrawer.css';
-
-// marked lets HTML in a reply through as it is: DOMPurify cleans it before it's shown
-marked.setOptions({
-  breaks: true,
-  gfm: true
-});
 
 // What the athlete picks between; the backend maps each to a model.
 const CHAT_MODES = [
@@ -299,7 +292,7 @@ function ChatDrawer({ isOpen, onClose, initialMessage, onConsumeInitialMessage, 
                 {msg.role === 'assistant' ? (
                   <div
                     className="message-content"
-                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(marked.parse(msg.content)) }}
+                    dangerouslySetInnerHTML={{ __html: renderReply(msg.content) }}
                   />
                 ) : (
                   <div className="message-content">
