@@ -31,7 +31,7 @@ const SPORTS = [
   { id: 'rowing', label: 'Rowing' },
 ];
 
-function SettingsModal({ isOpen, onClose, onOpenPromptEditor, onProfileChanged, user }) {
+function SettingsModal({ isOpen, onClose, onOpenCoachingPrompt, onProfileChanged, user }) {
   const [garminEmail, setGarminEmail] = useState('');
   const [garminPassword, setGarminPassword] = useState('');
   const [hasPassword, setHasPassword] = useState(false);
@@ -388,16 +388,13 @@ function SettingsModal({ isOpen, onClose, onOpenPromptEditor, onProfileChanged, 
 
               {user?.is_admin && <UsersSection me={user} />}
 
-              {/* One prompt for every athlete: only admins can change it */}
-              {user?.is_admin && (
-                <section className="settings-section settings-section-secondary">
-                  <h3>AI Coach</h3>
-                  <p className="settings-section-desc">Customise the coaching system prompt and variables. It applies to everyone.</p>
-                  <button className="btn-secondary" onClick={() => { onClose(); onOpenPromptEditor(); }}>
-                    Edit coaching prompt →
-                  </button>
-                </section>
-              )}
+              <section className="settings-section settings-section-secondary">
+                <h3>AI Coach</h3>
+                <p className="settings-section-desc">See the instructions the coach gets at the start of a chat, with your details filled in.</p>
+                <button className="btn-secondary" onClick={() => { onClose(); onOpenCoachingPrompt(); }}>
+                  View coaching prompt →
+                </button>
+              </section>
 
               <section className="settings-section settings-section-secondary">
                 <h3>About</h3>

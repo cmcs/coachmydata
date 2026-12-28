@@ -273,7 +273,6 @@ Current season: {season} (note: {season_context})
 
 
 # The athlete-editable override of SYSTEM_PROMPT (one file, shared by all users)
-CUSTOM_PROMPT_FILE = Path(__file__).parent.parent / 'data' / 'custom_prompt.txt'
 
 # The sport-specific parts of SYSTEM_PROMPT, by AthleteProfile.primary_sport.
 # The running text is the prompt as it always read.
@@ -507,7 +506,7 @@ def _get_app_context(user_id):
     context = {}
     try:
         from active_goals import active_goals_text
-        from models import AthleteProfile, Goal
+        from models import AthleteProfile
         from database import SessionLocal
 
         db = SessionLocal()
@@ -532,22 +531,6 @@ def _get_app_context(user_id):
             goals = active_goals_text(db, user_id, datetime.now().date())
             if goals:
                 context['active_goals'] = goals
-
-            goal = db.query(Goal).filter(
-                Goal.user_id == user_id,
-                Goal.status == 'active'
-            ).order_by(Goal.race_date).first()
-
-            if goal:
-                goal_desc = goal.name
-                if goal.target_time_seconds:
-                    goal_desc += f" in {_format_seconds_as_time(goal.target_time_seconds)}"
-                context['primary_goal'] = goal_desc
-                context['next_race_name'] = goal.name
-                if goal.race_date:
-                    context['next_race_date'] = goal.race_date.strftime('%Y-%m-%d')
-                    weeks = (goal.race_date - datetime.now()).days / 7
-                    context['weeks_to_race'] = str(max(0, round(weeks)))
         finally:
             db.close()
     except Exception as e:
@@ -608,28 +591,12 @@ class _DefaultDict(dict):
         return 'Unknown'
 
 
-def get_raw_prompt():
-    """Get the raw template (with {placeholders}) for the prompt editor UI"""
-    from pathlib import Path
-
-    custom_prompt_file = Path(__file__).parent.parent / 'data' / 'custom_prompt.txt'
-    if custom_prompt_file.exists():
-        with open(custom_prompt_file, 'r') as f:
-            return f.read()
-    return SYSTEM_PROMPT
-
-
 def get_system_message(user_name="Athlete", db_path=None, user_id=None):
     """Get the system prompt with current context (variables substituted)"""
-    from pathlib import Path
-
     age = 'Unknown'
     gender = 'Not specified'
     if db_path:
         age, gender = get_athlete_profile(db_path)
-
-    # Check for custom prompt override
-    custom_prompt_file = CUSTOM_PROMPT_FILE
 
     # Build full context from all available sources
     today = datetime.now().strftime('%Y-%m-%d')
@@ -646,8 +613,6 @@ def get_system_message(user_name="Athlete", db_path=None, user_id=None):
         gender=gender,
         location='Unknown',
         active_goals='None set',
-        # The next four are for custom prompts written before {active_goals}
-        primary_goal='Not set — use tools to check',
         last_race_name='Unknown',
         last_race_time='Unknown',
         last_race_date='Unknown',
@@ -667,9 +632,6 @@ def get_system_message(user_name="Athlete", db_path=None, user_id=None):
         last_garmin_race_name='Unknown',
         last_garmin_race_date='Unknown',
         training_phase='Unknown — use tools to check',
-        next_race_name='None set',
-        next_race_date='None set',
-        weeks_to_race='N/A',
         strength_frequency='Unknown',
         other_cross_training='Unknown',
         injury_status='No known issues',
@@ -685,17 +647,6 @@ def get_system_message(user_name="Athlete", db_path=None, user_id=None):
         context.update(_get_app_context(user_id))
         sport = _primary_sport(user_id)
     context.update(SPORT_TEXT[sport])
-
-    # Use custom prompt if it exists, otherwise default
-    if custom_prompt_file.exists():
-        with open(custom_prompt_file, 'r') as f:
-            template = f.read()
-        # The custom prompt is shared by every athlete; one written before
-        # {sport_focus} existed reads as a running coach, so a rower still
-        # needs to be told what their sport is.
-        if sport != 'running' and '{sport_focus}' not in template:
-            template = '{sport_intro}\n\n{sport_focus}\n\n' + template
-        return template.format_map(context)
 
     return SYSTEM_PROMPT.format_map(context)
 

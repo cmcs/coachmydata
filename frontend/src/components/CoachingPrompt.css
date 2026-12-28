@@ -65,59 +65,18 @@
   line-height: 1.6;
 }
 
-.info-box {
-  background: #EEF2FF;
-  border: 2px solid #C7D2FE;
-  border-radius: 0.5rem;
+.prompt-text {
+  margin: 0;
   padding: 1rem;
-  margin-bottom: 1rem;
-  font-size: 0.875rem;
-}
-
-.info-box strong {
-  display: block;
-  margin-bottom: 0.5rem;
-  color: #4338CA;
-}
-
-.info-box ul {
-  margin: 0.5rem 0;
-  padding-left: 1.5rem;
-}
-
-.info-box li {
-  margin: 0.25rem 0;
-}
-
-.info-box code {
-  background: white;
-  padding: 0.125rem 0.375rem;
-  border-radius: 0.25rem;
-  font-family: 'Monaco', 'Menlo', monospace;
-  color: #4338CA;
-}
-
-.info-box p {
-  margin: 0.5rem 0 0 0;
-  color: #6366F1;
-  font-style: italic;
-}
-
-.prompt-textarea {
-  width: 100%;
-  min-height: 400px;
-  padding: 1rem;
-  border: 2px solid #E5E7EB;
+  border: 1px solid #E5E7EB;
   border-radius: 0.5rem;
+  background: #F9FAFB;
+  color: #111827;
   font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   line-height: 1.6;
-  resize: vertical;
-}
-
-.prompt-textarea:focus {
-  outline: none;
-  border-color: #667eea;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .loading-spinner {
@@ -143,19 +102,6 @@
   color: #991B1B;
 }
 
-.modal-footer {
-  padding: 1.5rem;
-  border-top: 1px solid #E5E7EB;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.modal-footer-right {
-  display: flex;
-  gap: 1rem;
-}
-
 .btn-secondary {
   padding: 0.75rem 1.5rem;
   background: white;
@@ -170,26 +116,6 @@
 .btn-secondary:hover {
   background: #F9FAFB;
   border-color: #D1D5DB;
-}
-
-.btn-reset {
-  padding: 0.75rem 1.5rem;
-  border: 2px solid #DC2626;
-  background: white;
-  color: #DC2626;
-  border-radius: 0.5rem;
-  cursor: pointer;
-  font-weight: 600;
-  transition: all 0.2s;
-}
-
-.btn-reset:hover:not(:disabled) {
-  background: #FEE2E2;
-}
-
-.btn-reset:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .btn-primary {
@@ -243,10 +169,5 @@
     padding: 1rem;
     padding-bottom: calc(1rem + env(safe-area-inset-bottom));
     overscroll-behavior: contain;
-  }
-
-  .prompt-textarea {
-    min-height: 300px;
-    font-size: 0.8125rem;
   }
 }

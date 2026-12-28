@@ -59,19 +59,10 @@ def test_no_goals(db):
     assert active_goals_text(db, 'u2', DAY) is None
 
 
-def test_the_chat_prompt_lists_them(db, monkeypatch, tmp_path):
-    monkeypatch.setattr(coaching_prompt, 'CUSTOM_PROMPT_FILE', tmp_path / 'none.txt')
+def test_the_chat_prompt_lists_them(db):
     prompt = coaching_prompt.get_system_message(user_id='u1')
     assert 'February half' in prompt and 'June marathon' in prompt and 'Old 10k' not in prompt
     assert '**Active Goals:**\nNone set' in coaching_prompt.get_system_message(user_id='u2')
-
-
-def test_a_custom_prompt_with_the_old_variables_still_works(db, monkeypatch, tmp_path):
-    custom = tmp_path / 'custom.txt'
-    custom.write_text('{primary_goal} | {next_race_name} | {next_race_date}')
-    monkeypatch.setattr(coaching_prompt, 'CUSTOM_PROMPT_FILE', custom)
-    assert (coaching_prompt.get_system_message(user_id='u1')
-            == 'February half in 1:45:00 | February half | 2027-02-07')
 
 
 def test_reports_count_from_the_day_of_the_activity(db):

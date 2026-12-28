@@ -152,15 +152,12 @@ class TestCoachTools:
 
 class TestCoachPrompt:
     @pytest.fixture
-    def prompt_for(self, monkeypatch, tmp_path):
+    def prompt_for(self, monkeypatch):
         import coaching_prompt
         monkeypatch.setattr(coaching_prompt, '_get_app_context', lambda uid: {})
-        monkeypatch.setattr(coaching_prompt, 'CUSTOM_PROMPT_FILE', tmp_path / 'custom_prompt.txt')
 
-        def build(sport, custom=None):
+        def build(sport):
             monkeypatch.setattr(coaching_prompt, '_primary_sport', lambda uid: sport)
-            if custom is not None:
-                (tmp_path / 'custom_prompt.txt').write_text(custom)
             return coaching_prompt.get_system_message(user_name='Aine', user_id='u1')
         return build
 
@@ -175,15 +172,3 @@ class TestCoachPrompt:
         assert '**Primary Sport: Rowing**' in prompt
         assert 'Never quote, derive or guess an erg split' in prompt
         assert 'Primary Sport: Running' not in prompt
-
-    def test_old_custom_prompt_still_tells_a_rower_their_sport(self, prompt_for):
-        prompt = prompt_for('rowing', custom='You are a running coach for {athlete_name}.')
-        assert prompt.startswith('You are an expert rowing coach')
-        assert prompt.endswith('You are a running coach for Aine.')
-
-    def test_custom_prompt_with_sport_focus_is_left_alone(self, prompt_for):
-        prompt = prompt_for('rowing', custom='Coach {athlete_name}.\n{sport_focus}')
-        assert prompt.startswith('Coach Aine.\n# Your Focus')
-
-    def test_runner_custom_prompt_unchanged(self, prompt_for):
-        assert prompt_for('running', custom='Hi {athlete_name}') == 'Hi Aine'

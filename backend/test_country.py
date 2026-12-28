@@ -28,8 +28,7 @@ def _location():
     return next(line for line in prompt.splitlines() if line.startswith('- Location:'))
 
 
-def test_country_is_saved_and_used(client, monkeypatch, tmp_path):
-    monkeypatch.setattr(coaching_prompt, 'CUSTOM_PROMPT_FILE', tmp_path / 'none.txt')
+def test_country_is_saved_and_used(client, monkeypatch):
     prompts = []
     monkeypatch.setattr(food_parse, '_ask', lambda m, prompt, *a: prompts.append(prompt) or {})
 
