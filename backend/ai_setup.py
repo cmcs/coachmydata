@@ -5,8 +5,10 @@ error's text (the chat, plans, goals, food) shows this instead of the SDK's.
 """
 from functools import wraps
 
+from errors import UserError
 
-class AISetupError(Exception):
+
+class AISetupError(UserError):
     """The message is for the person using the app, and safe to show"""
 
 

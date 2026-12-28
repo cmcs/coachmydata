@@ -64,6 +64,7 @@ from sync_start import running_sync, start_sync
 import ai_usage
 import garmin_profile
 from ai_setup import AISetupError
+from errors import server_error
 import password_login
 from paths import data_dir, garmin_db_for, garmin_dir_for
 
@@ -394,7 +395,7 @@ def setup_configure():
 
     except Exception as e:
         db.rollback()
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -447,7 +448,7 @@ def trigger_sync():
                                   force=data.get('force', False)))
 
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -474,7 +475,7 @@ def hook_sync():
         print(f"[sync-hook] reason={reason} user={user.id} -> {result}", file=sys.stderr, flush=True)
         return jsonify(result)
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -497,7 +498,7 @@ def get_training_report():
         report = generate_report(str(garmin_db))
         return jsonify({'report': report})
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -528,7 +529,7 @@ def optional_session_today():
         # Optional by nature: a failure here hides the card, never the dashboard
         import traceback
         traceback.print_exc()
-        return jsonify({'session': None, 'error': str(e)})
+        return jsonify({'session': None})
     finally:
         db.close()
 
@@ -983,9 +984,7 @@ def optional_session_regenerate(session_id):
         fresh = optional_session.regenerate(db, user, settings, session)
         return jsonify({'session': optional_session.to_dict(db, user, fresh)})
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1015,7 +1014,7 @@ def optional_session_send_to_garmin(session_id):
         db.commit()
         return jsonify({'success': True, 'garmin_workout_id': garmin_id})
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1036,7 +1035,7 @@ def generate_workout_feedback():
         summary = generate_feedback_for_user(user, settings, db)
         return jsonify({'success': True, **summary})
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1203,9 +1202,7 @@ def chat():
         app.logger.warning('Chat: %s', e)
         return jsonify({'error': str(e), 'setup': True}), 503
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1416,7 +1413,7 @@ def update_athlete_profile():
         return jsonify({'success': True})
     except Exception as e:
         db.rollback()
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1480,7 +1477,7 @@ def update_settings():
         return jsonify({'success': True})
     except Exception as e:
         db.rollback()
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1534,9 +1531,7 @@ def generate_plan_endpoint(goal_id):
         return jsonify({'success': True, 'plan_id': plan.id, 'message': 'Training plan generated successfully'})
 
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1570,19 +1565,18 @@ def assess_goal_feasibility_endpoint():
         # Naive, to match goal.race_date after its SQLite round-trip
         # (SQLite/SQLAlchemy strips tzinfo) — this runs before the goal is
         # saved, so there's no round-trip yet to do that for us here.
-        race_date = datetime.fromisoformat(race_date_raw.replace('Z', '+00:00')).replace(tzinfo=None)
+        try:
+            race_date = datetime.fromisoformat(race_date_raw.replace('Z', '+00:00')).replace(tzinfo=None)
+        except ValueError:
+            return jsonify({'error': 'race_date is not a date'}), 400
 
         from goal_feasibility import assess_goal_feasibility
         result = assess_goal_feasibility(user, settings, race_distance, race_date, target_time_seconds)
 
         return jsonify({'success': True, **result})
 
-    except ValueError as e:
-        return jsonify({'error': str(e)}), 400
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1627,7 +1621,7 @@ def send_workout_to_garmin(workout_id):
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1679,9 +1673,7 @@ def get_activity_detail(activity_id):
         detail['shoe'] = tracked['shoe']
         return jsonify(detail)
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1729,9 +1721,7 @@ def create_activity_coaching_report(activity_id):
         db.refresh(saved)
         return jsonify(_report_json(saved))
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1771,9 +1761,7 @@ def set_activity_shoe(activity_id):
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1820,7 +1808,7 @@ def search_activities_endpoint():
 
         return jsonify({'activities': activities})
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1845,7 +1833,7 @@ def get_starred_activities_endpoint():
 
         return jsonify({'activities': activities})
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1869,7 +1857,7 @@ def star_activity(activity_id):
             return jsonify(result), 404
         return jsonify(result)
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -1893,7 +1881,7 @@ def unstar_activity(activity_id):
             return jsonify(result), 404
         return jsonify(result)
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 

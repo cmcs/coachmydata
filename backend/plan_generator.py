@@ -6,6 +6,7 @@ import ai_usage
 from datetime import datetime, timedelta, date
 from models import Goal, TrainingPlan, TrainingWorkout
 from database import SessionLocal
+from errors import UserError
 from llm_client import get_llm_client
 from garmin_workout import normalize_steps, steps_distance_m
 from mcp_tools import GARMIN_MCP_TOOLS
@@ -159,7 +160,7 @@ class PlanGenerator:
         try:
             goal = db.query(Goal).filter(Goal.id == goal_id, Goal.user_id == self.user.id).first()
             if not goal:
-                raise ValueError("Goal not found")
+                raise UserError("Goal not found")
 
             weeks_available = (goal.race_date - datetime.now()).days // 7
 

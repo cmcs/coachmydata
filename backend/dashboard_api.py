@@ -4,6 +4,7 @@ Dashboard API endpoints
 from flask import jsonify
 from models import UserSettings
 from garmin_router import GarminRouter
+from errors import server_error
 
 
 def get_dashboard_data(user, db):
@@ -74,6 +75,4 @@ def get_dashboard_data(user, db):
         })
 
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)

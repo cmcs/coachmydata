@@ -4,6 +4,7 @@ so we can upload workouts using the same browser-based auth that sync uses.
 """
 import sys
 import json
+import logging
 import threading
 from contextlib import contextmanager
 from pathlib import Path
@@ -15,6 +16,10 @@ if str(_garmin_dir) not in sys.path:
     sys.path.insert(0, str(_garmin_dir))
 
 from garmin_client.client import GarminClient
+
+from errors import UserError
+
+log = logging.getLogger(__name__)
 
 _POST_SCRIPT = """
 var callback = arguments[arguments.length - 1];
@@ -69,7 +74,8 @@ class GarminConnectAPI(GarminClient):
         result = self._api_write('/gc-api/workout-service/workout', payload)
         if not result or not result.get('ok'):
             error = result.get('data') or result.get('error') if result else 'no response'
-            raise Exception(f"Workout upload failed (HTTP {result.get('status', '?')}): {error}")
+            log.error('Workout upload failed: %s', error)
+            raise UserError(f"Garmin refused the workout (HTTP {(result or {}).get('status', '?')})")
         data = result.get('data', {})
         if isinstance(data, dict):
             return data.get('workoutId')
@@ -92,7 +98,7 @@ class GarminConnectAPI(GarminClient):
         result = self._api_write(
             f'/gc-api/gear-service/gear/{op}/{gear_id}/activity/{activity_id}', method='PUT')
         if not result or not result.get('ok'):
-            raise Exception(f"Gear {op} failed (HTTP {(result or {}).get('status', '?')})")
+            raise UserError(f"Gear {op} failed (HTTP {(result or {}).get('status', '?')})")
 
 
 def _own_session_descendants() -> set:
@@ -172,7 +178,7 @@ def _open_session(settings, user_email):
     )
     try:
         if not client.login():
-            raise Exception('Garmin login failed — check credentials in Settings')
+            raise UserError('Garmin login failed — check credentials in Settings')
         yield client
     finally:
         # Snapshot before close: once Chromium's launcher exits, its orphans are
@@ -212,9 +218,6 @@ def push_payload_via_selenium(settings, payload, schedule_date=None, *, user_ema
     doesn't fill up. Returns the Garmin workoutId (int).
     """
     import datetime
-    import logging
-
-    log = logging.getLogger(__name__)
 
     with garmin_session(settings, user_email) as client:
         from garmin_workout import names_to_replace
@@ -233,7 +236,7 @@ def push_payload_via_selenium(settings, payload, schedule_date=None, *, user_ema
         log.debug("Uploading workout: %s", json.dumps(payload, indent=2, default=str))
         garmin_id = client.upload_workout(payload)
         if not garmin_id:
-            raise Exception('Workout upload returned no ID')
+            raise UserError('Workout upload returned no ID')
         log.info("Workout uploaded successfully: workoutId=%s, type=%s", garmin_id, label)
 
         # Schedule for the target date

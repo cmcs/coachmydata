@@ -83,6 +83,10 @@ Food is logged in the app (Nutrition tab: Day, Trends, Foods), not Garmin: Garmi
 
 Safety rails live in code, coaching in the LLM: `set_targets` refuses a kcal target below max(1,800, Garmin BMR) or a deficit faster than min(0.7 kg, 1% of weight)/week; `recovery_guardrail` (HRV low/unbalanced 3 nights running, resting HR >3 bpm over the previous week, sleep <60 on 4 of 7 nights) sets `pause_deficit`. Coach tools (`nutrition_tools.py` / `nutrition_handler.py`): `nutrition_summary`, `energy_balance`, `weight_progress`, `fuelling_check`, `get_nutrition_rails`, `my_foods`, and `log_food` (library ingredients by amount, else estimated items) / `set_nutrition_targets` (confirm first); `/api/chat` returns `nutrition_changed`.
 
+## Errors
+
+A route's catch-all `except Exception as e` returns `server_error(e)` (`errors.py`): the details go to the log and the browser gets a plain message. An error whose message is meant for the athlete is a `UserError` (or a subclass, as `AISetupError`), and is shown as it is. `abort(401)` inside the `try` stays a 401.
+
 ## Key Design Principles
 
 1. **Coaching decisions belong to the LLM** — volume progression, paces, periodization are NOT hardcoded in application code

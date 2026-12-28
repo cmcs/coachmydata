@@ -18,6 +18,7 @@ import sqlite3
 import uuid
 from datetime import datetime, timedelta
 
+from errors import UserError
 from garmin_router import RUN_SQL
 from models import ActivityShoes, AthleteProfile, TrainingPlan, TrainingWorkout
 from paths import garmin_db_for
@@ -107,7 +108,7 @@ def read_shoes(client, activity_id):
     """The shoes on an activity in Garmin, [{id, name}]; other gear is ignored"""
     gear = client.api_fetch(f'/gc-api/gear-service/gear/filterGear?activityId={activity_id}')
     if gear is None:
-        raise RuntimeError(f'Garmin did not return the gear for activity {activity_id}')
+        raise UserError(f'Garmin did not return the gear for activity {activity_id}')
     return [{'id': gear_key(g['uuid']), 'name': g.get('displayName') or g.get('customMakeModel') or 'Shoes'}
             for g in gear if (g.get('gearTypeName') or '').lower() == 'shoes']
 
@@ -125,7 +126,7 @@ def replace_shoe(client, activity_id, gear_id):
         client.gear_link(gear_id, activity_id)
     after = read_shoes(client, activity_id)
     if [s['id'] for s in after] != ([gear_id] if gear_id else []):
-        raise RuntimeError(f'Garmin did not keep the shoe change on activity {activity_id}')
+        raise UserError(f'Garmin did not keep the shoe change on activity {activity_id}')
     return after
 
 
