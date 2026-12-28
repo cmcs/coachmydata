@@ -201,8 +201,7 @@ Return your analysis as a JSON object with this exact structure:
     "specific positive observation 2"
   ],
   "improvements": [
-    "specific actionable improvement 1",
-    "specific actionable improvement 2"
+    "specific actionable improvement"
   ],
   "critical_errors": [
     "critical judgment error 1 (only if genuine error)",
@@ -215,6 +214,8 @@ Return your analysis as a JSON object with this exact structure:
   }},
   "activity_intent": "Description of what type of run this was and whether executed as intended"
 }}
+
+List an improvement only if it matters for training, recovery, injury risk or the goal, not for small deviations. If the session went to plan, leave the list empty.
 
 Return ONLY valid JSON, no markdown, no explanation."""
 
