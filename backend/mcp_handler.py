@@ -666,7 +666,7 @@ class MCPHandler:
 
                 # Get coaching context
                 activity_date = activity_data['summary']['date']
-                coaching_context = get_coaching_context(self.user.id, activity_date)
+                coaching_context = get_coaching_context(self.user.id, int(activity_id), activity_date)
 
                 # Rowing gets its own measures (split, stroke rate) and coach
                 rowing_session = None
