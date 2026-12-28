@@ -386,8 +386,10 @@ def _generate_feedback(llm_client, planned, actual):
     prompt = (
         "PLANNED WORKOUT:\n" + '\n'.join(planned_lines) + "\n\n"
         "ACTUAL WORKOUT:\n" + '\n'.join(actual_lines) + "\n\n"
-        "Write 1-2 sentences of specific coaching feedback, warm in tone — acknowledge what "
-        "went well before flagging what didn't, without generic cheerleading ('Great job!'). "
+        "Write 1-2 sentences of specific coaching feedback, warm in tone, without generic "
+        "cheerleading ('Great job!'). Say what went well. Raise a problem only when it matters "
+        "for the athlete's training, recovery, injury risk or goal; small deviations and normal "
+        "variation aren't problems. If the session went to plan, say so and stop there. "
         "Judge quality intervals by the 'Quality intervals' summary, not overall avg. "
         "Never evaluate or comment on the pace of a lap marked [RECOVERY] — it's a fixed-time "
         "jog/walk, not a paced effort, and its pace number is meaningless. "

@@ -201,8 +201,7 @@ Return your analysis as a JSON object with this exact structure:
     "specific positive observation 2"
   ],
   "improvements": [
-    "specific actionable improvement 1",
-    "specific actionable improvement 2"
+    "specific actionable improvement (only if it matters)"
   ],
   "critical_errors": [
     "critical judgment error 1 (only if genuine error)",
@@ -215,6 +214,8 @@ Return your analysis as a JSON object with this exact structure:
   }},
   "activity_intent": "Description of what type of run this was and whether executed as intended"
 }}
+
+Don't look for something negative to say. An improvement belongs in the list only when it matters: it affects the athlete's training, recovery, injury risk or goal, or there's something worth doing differently next time. Small deviations and normal variation aren't problems. If the session went to plan, say so and return empty lists for "improvements" and "critical_errors". When something does matter, say it plainly.
 
 Return ONLY valid JSON, no markdown, no explanation."""
 
