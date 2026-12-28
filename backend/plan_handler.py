@@ -240,7 +240,9 @@ class PlanToolHandler:
             db.close()
 
     def _get_training_plan(self, params):
-        """Get detailed training plan with workouts"""
+        """A training plan with its workouts grouped by week, all of them or
+        from_week to to_week. Kept small, as it stays in the chat for every
+        later reply: a workout leaves out the fields that are empty or false"""
         db = SessionLocal()
         try:
             plan = db.query(TrainingPlan).filter(
@@ -251,9 +253,29 @@ class PlanToolHandler:
             if not plan:
                 return {'error': 'Plan not found'}
 
-            workouts = db.query(TrainingWorkout).filter(
-                TrainingWorkout.plan_id == plan.id
-            ).order_by(TrainingWorkout.week_number, TrainingWorkout.day_of_week).all()
+            query = db.query(TrainingWorkout).filter(TrainingWorkout.plan_id == plan.id)
+            if params.get('from_week') is not None:
+                query = query.filter(TrainingWorkout.week_number >= params['from_week'])
+            if params.get('to_week') is not None:
+                query = query.filter(TrainingWorkout.week_number <= params['to_week'])
+
+            weeks = {}
+            for w in query.order_by(TrainingWorkout.week_number, TrainingWorkout.day_of_week):
+                fields = {
+                    'id': w.id,
+                    'day_of_week': w.day_of_week,
+                    'workout_type': w.workout_type,
+                    'description': w.description,
+                    'distance_km': w.distance_km,
+                    'target_pace': w.target_pace,
+                    'completed': bool(w.completed),
+                    'skipped': bool(w.skipped),
+                    'skipped_reason': w.skipped_reason,
+                    'adjustment_note': w.adjustment_note,
+                }
+                # Not a plain truth test: day 0 is Monday, and 0 km is a rest day
+                weeks.setdefault(w.week_number, []).append(
+                    {k: v for k, v in fields.items() if v is not None and v is not False and v != ''})
 
             return {
                 'plan': {
@@ -265,22 +287,7 @@ class PlanToolHandler:
                     'total_weeks': plan.total_weeks,
                     'status': plan.status
                 },
-                'workouts': [{
-                    'id': w.id,
-                    'week_number': w.week_number,
-                    'week': w.week_number,  # For backwards compatibility
-                    'day_of_week': w.day_of_week,
-                    'day': w.day_of_week,  # For backwards compatibility
-                    'workout_type': w.workout_type,
-                    'type': w.workout_type,  # For backwards compatibility
-                    'description': w.description,
-                    'distance_km': w.distance_km,
-                    'target_pace': w.target_pace,
-                    'completed': w.completed,
-                    'skipped': bool(w.skipped),
-                    'skipped_reason': w.skipped_reason,
-                    'adjustment_note': w.adjustment_note
-                } for w in workouts]
+                'weeks': [{'week_number': n, 'workouts': ws} for n, ws in weeks.items()]
             }
         finally:
             db.close()
