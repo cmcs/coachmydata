@@ -6,9 +6,10 @@ and fetches athlete context for coaching analysis.
 import sqlite3
 import json
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import datetime
 from database import SessionLocal
-from models import AthleteProfile, Goal, TrainingPlan, TrainingWorkout
+from active_goals import active_goals_text
+from models import AthleteProfile, TrainingPlan, TrainingWorkout
 from weather_enrichment import weather_for
 from terrain_elevation import elevation_for
 from paths import garmin_db_for
@@ -298,7 +299,7 @@ def _workout_for(db, user_id, activity_id, day):
 
 def get_coaching_context(user_id: str, activity_id: int, activity_date: str) -> dict:
     """
-    Get athlete profile, current goal, training plan, and activity intent
+    Get athlete profile, active goals, and activity intent
     to provide coaching context for analysis.
     """
     db = SessionLocal()
@@ -331,28 +332,6 @@ def get_coaching_context(user_id: str, activity_id: int, activity_date: str) -> 
             if profile.race_5k_pace:
                 athlete['race_5k_pace'] = profile.race_5k_pace
 
-        # Get current goal
-        goal = db.query(Goal).filter(
-            Goal.user_id == user_id,
-            Goal.status == 'active'
-        ).order_by(Goal.race_date).first()
-
-        current_goal = None
-        current_plan = None
-        if goal:
-            current_goal = {
-                'race': goal.race_distance,
-                'target_time': _format_seconds(goal.target_time_seconds),
-                'race_date': goal.race_date.strftime('%Y-%m-%d'),
-                'weeks_until_race': max(0, (goal.race_date.date() - datetime.now().date()).days // 7),
-            }
-
-            # Get linked training plan
-            current_plan = db.query(TrainingPlan).filter(
-                TrainingPlan.goal_id == goal.id,
-                TrainingPlan.status == 'active'
-            ).first()
-
         # Get activity intent (check if this activity was a planned workout)
         activity_intent = None
         activity_date_dt = datetime.strptime(activity_date, '%Y-%m-%d').date()
@@ -375,42 +354,11 @@ def get_coaching_context(user_id: str, activity_id: int, activity_date: str) -> 
                 'source': 'ad_hoc',
             }
 
-        # Calculate training context
-        training_context = None
-        if current_plan:
-            plan_start = current_plan.start_date.date()
-            days_since_start = (activity_date_dt - plan_start).days
-            week_number = (days_since_start // 7) + 1
-
-            # Calculate weekly volume so far
-            week_start = activity_date_dt - timedelta(days=activity_date_dt.weekday())
-            week_end = week_start + timedelta(days=6)
-
-            # This is a rough calculation without Garmin data access
-            training_context = {
-                'plan_week': week_number,
-                'plan_phase': current_plan.phase_type,
-            }
-
         return {
             'athlete': athlete,
-            'current_goal': current_goal,
+            'goals': active_goals_text(db, user_id, activity_date_dt),
             'activity_intent': activity_intent,
-            'training_context': training_context,
         }
 
     finally:
         db.close()
-
-
-def _format_seconds(seconds):
-    """Format seconds to MM:SS or H:MM:SS"""
-    if not seconds:
-        return None
-    s = int(seconds)
-    h = s // 3600
-    m = (s % 3600) // 60
-    sec = s % 60
-    if h:
-        return f"{h}:{m:02d}:{sec:02d}"
-    return f"{m}:{sec:02d}"

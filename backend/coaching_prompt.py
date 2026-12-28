@@ -226,7 +226,6 @@ Current season: {season} (note: {season_context})
 - Age: {age} years old
 - Gender: {gender}
 - Location: {location}
-- Primary goal: {primary_goal}
 
 **Current Fitness Snapshot:**
 - Most recent race: {last_race_name}, {last_race_time} ({last_race_date})
@@ -250,9 +249,8 @@ Current season: {season} (note: {season_context})
 - When discussing weekly volume or periodization, always reference Monday-Sunday weeks
 - Current week starts on the most recent Monday
 
-**Key Dates:**
-- Next target race: {next_race_name} — {next_race_date}
-- Weeks until race: {weeks_to_race}
+**Active Goals:**
+{active_goals}
 
 **Cross-Training:**
 - Strength training: {strength_frequency}/week
@@ -508,6 +506,7 @@ def _get_app_context(user_id):
     """Query app DB for athlete profile and goals"""
     context = {}
     try:
+        from active_goals import active_goals_text
         from models import AthleteProfile, Goal
         from database import SessionLocal
 
@@ -529,6 +528,10 @@ def _get_app_context(user_id):
 
                 if profile.notes:
                     context['injury_status'] = profile.notes
+
+            goals = active_goals_text(db, user_id, datetime.now().date())
+            if goals:
+                context['active_goals'] = goals
 
             goal = db.query(Goal).filter(
                 Goal.user_id == user_id,
@@ -642,6 +645,8 @@ def get_system_message(user_name="Athlete", db_path=None, user_id=None):
         age=age,
         gender=gender,
         location='Unknown',
+        active_goals='None set',
+        # The next four are for custom prompts written before {active_goals}
         primary_goal='Not set — use tools to check',
         last_race_name='Unknown',
         last_race_time='Unknown',

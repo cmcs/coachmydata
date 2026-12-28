@@ -284,7 +284,7 @@ def test_coach_prompt_uses_open_meteo_not_the_wrist(db, tmp_path, monkeypatch):
     summary['date'] = '2026-11-01'
     activity = {'summary': summary, 'splits': [], 'hr_zones': None, 'running_dynamics': None,
                 'pace_hr_drift': None, 'trackpoints_sampled': [], 'weather': weather}
-    context = {'athlete': None, 'current_goal': None, 'activity_intent': None}
+    context = {'athlete': None, 'goals': None, 'activity_intent': None}
     prompt = build_coaching_prompt(activity, context)
     assert 'Weather (Open-Meteo, 11:00): 8°C, feels like 5°C, humidity 91%, wind 18 km/h' in prompt
     assert 'rain 0.6 mm in the hour, slight rain' in prompt

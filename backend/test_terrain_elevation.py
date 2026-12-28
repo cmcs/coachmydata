@@ -194,7 +194,7 @@ def test_activity_report_has_no_elevation_line_without_terrain():
                'location_name': 'Cork'}
     data = {'summary': summary, 'splits': [], 'hr_zones': {}, 'running_dynamics': None,
             'pace_hr_drift': None}
-    ctx = {'athlete': None, 'current_goal': None, 'activity_intent': None}
+    ctx = {'athlete': None, 'goals': None, 'activity_intent': None}
     assert 'Elevation' not in build_coaching_prompt(data, ctx)
     summary.update(elevation_gain=80, elevation_loss=78)
     assert 'Elevation (terrain under the route): +80 m, -78 m' in build_coaching_prompt(data, ctx)

@@ -90,6 +90,10 @@ Safety rails live in code, coaching in the LLM: `set_targets` refuses a kcal tar
 3. **Multi-user** — AthleteProfile model in app.db, per-user Garmin data directories
 4. **Provider-agnostic** — LLM provider swappable via env var, same tool interface
 
+## Goals
+
+An athlete can have several active goals but one active plan (a new plan marks the old one `replaced`). The chat prompt (`{active_goals}`) and activity reports list every active goal with its date and target, and which one the plan is for (`active_goals.py`): facts only, how much each race matters is between the coach and the athlete. The plan writer sees only its own goal, its notes and the coach's `instructions` (28 Dec 2026).
+
 ## Adapting a Plan Mid-Block
 
 Chat plan tools (`plan_tools.py` / `plan_handler.py`): `skip_workout`, `unskip_workout`, `reschedule_workouts` (all-or-nothing move/modify/delete/add, one session per day, completed/skipped/past sessions frozen), `preview_rebuild`, `rebuild_plan_from` (wraps `PlanGenerator.regenerate_from`, passes the athlete's reason). Every change writes a `PlanAdjustment` row. The coaching prompt requires a before/after proposal and confirmation before any of these. `/api/chat` returns `plan_changed` so the dashboard reloads the plan; `POST/DELETE /api/workouts/<id>/skip` backs the UI's Skip button.
