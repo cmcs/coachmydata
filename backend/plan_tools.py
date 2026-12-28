@@ -28,7 +28,7 @@ PLAN_TOOLS = [
     {
         'toolSpec': {
             'name': 'list_goals',
-            'description': 'List all racing goals for the athlete',
+            'description': 'List the athlete\'s active racing goals',
             'inputSchema': {
                 'json': {
                     'type': 'object',

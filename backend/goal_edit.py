@@ -2,12 +2,13 @@
 
 A training plan is written for its goal once and doesn't follow it afterwards,
 so a change of date, distance or target comes back with what the plan needs to
-catch up. The plan itself is never touched here: a rebuild is slow, costs money
+catch up. Its sessions are never touched here: a rebuild is slow, costs money
 and replaces upcoming sessions, so it's the athlete's call."""
 from datetime import datetime, timedelta
 
 from models import TrainingPlan
 
+STATUSES = ('active', 'achieved', 'missed', 'cancelled')
 FIELDS = ('name', 'race_distance', 'race_date', 'target_time_seconds', 'notes', 'status')
 
 
@@ -18,7 +19,11 @@ def _week(day):
 
 def apply_changes(db, goal, data):
     """Set the FIELDS present in `data` on the goal (not committed). Returns
-    plan_notice's answer. ValueError for a date that can't be read."""
+    plan_notice's answer. ValueError for a date that can't be read or an
+    unknown status."""
+    if data.get('status', 'active') not in STATUSES:
+        raise ValueError(f"Unknown goal status: {data['status']}")
+    old_status = goal.status
     before = (goal.race_distance, goal.race_date.date(), goal.target_time_seconds)
     for field in FIELDS:
         if field not in data:
@@ -29,7 +34,25 @@ def apply_changes(db, goal, data):
         elif field == 'target_time_seconds':
             value = value or None
         setattr(goal, field, value)
+    if (goal.status == 'active') != (old_status == 'active'):
+        _plan_follows_status(db, goal)
     return plan_notice(db, goal, *before)
+
+
+def _plan_follows_status(db, goal):
+    """A goal that's no longer active ends its current plan. Making it active
+    again brings that plan back, unless another goal has the current plan now."""
+    def plans(status):
+        return db.query(TrainingPlan).filter(TrainingPlan.user_id == goal.user_id,
+                                             TrainingPlan.status == status)
+    if goal.status != 'active':
+        for plan in plans('active').filter(TrainingPlan.goal_id == goal.id):
+            plan.status = 'ended'
+    elif not plans('active').first():
+        plan = (plans('ended').filter(TrainingPlan.goal_id == goal.id)
+                .order_by(TrainingPlan.created_at.desc()).first())
+        if plan:
+            plan.status = 'active'
 
 
 def plan_notice(db, goal, old_distance, old_date, old_target):

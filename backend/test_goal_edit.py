@@ -128,3 +128,33 @@ def test_the_goal_with_the_active_plan_is_listed_first_then_by_date(db, put):
     db.get(TrainingPlan, 'now').status = 'replaced'
     db.commit()
     assert order() == ['half', 'full', 'autumn']
+
+
+@pytest.mark.parametrize('status', ['achieved', 'missed', 'cancelled'])
+def test_a_goal_no_longer_active_ends_its_plan_and_reopening_brings_it_back(db, put, status):
+    assert put('full', status=status).json['goal']['status'] == status
+    assert db.get(TrainingPlan, 'now').status == 'ended'
+    put('full', status='active')
+    db.expire_all()
+    assert db.get(TrainingPlan, 'now').status == 'active'
+    assert db.get(TrainingPlan, 'old').status == 'replaced'
+
+
+def test_reopening_a_goal_leaves_another_goals_current_plan_alone(db, put):
+    put('full', status='missed')
+    db.add(TrainingPlan(id='new', user_id='u1', goal_id='half', name='Half plan', status='active'))
+    db.commit()
+    put('full', status='active')
+    assert db.get(TrainingPlan, 'now').status == 'ended'
+    assert db.get(TrainingPlan, 'new').status == 'active'
+
+
+def test_an_unknown_status_changes_nothing(db, put):
+    assert put('full', name='Changed', status='failed').status_code == 400
+    assert (db.get(Goal, 'full').name, db.get(Goal, 'full').status) == ('June marathon', 'active')
+
+
+def test_the_coach_lists_only_active_goals(db, put):
+    put('half', status='achieved')
+    goals = plan_handler.PlanToolHandler(SimpleNamespace(id='u1'), None).execute_tool('list_goals', {})['goals']
+    assert [g['id'] for g in goals] == ['full']
