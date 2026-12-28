@@ -116,3 +116,15 @@ def test_the_goal_the_active_plan_is_for_is_marked(db, put):
     goals = app_module.app.test_client().get('/api/goals').json['goals']
     # the half's plan was replaced, so only the marathon has one
     assert {g['id']: g['active_plan'] for g in goals} == {'full': 'June plan', 'half': None}
+
+
+def test_the_goal_with_the_active_plan_is_listed_first_then_by_date(db, put):
+    import app as app_module
+    db.add(Goal(id='autumn', user_id='u1', name='Autumn marathon', race_distance='marathon',
+                race_date=datetime(2027, 10, 31)))
+    db.commit()
+    order = lambda: [g['id'] for g in app_module.app.test_client().get('/api/goals').json['goals']]
+    assert order() == ['full', 'half', 'autumn']
+    db.get(TrainingPlan, 'now').status = 'replaced'
+    db.commit()
+    assert order() == ['half', 'full', 'autumn']
