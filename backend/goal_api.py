@@ -7,6 +7,7 @@ from models import Goal, TrainingPlan, TrainingWorkout, PlanAdjustment
 from database import SessionLocal
 from active_goals import active_plan
 from goal_edit import apply_changes
+from errors import server_error
 
 
 def get_goals(user):
@@ -71,7 +72,7 @@ def create_goal(user):
         })
     except Exception as e:
         db.rollback()
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -108,7 +109,7 @@ def update_goal(user, goal_id):
         })
     except Exception as e:
         db.rollback()
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 
@@ -143,7 +144,7 @@ def delete_goal(user, goal_id):
         })
     except Exception as e:
         db.rollback()
-        return jsonify({'error': str(e)}), 500
+        return server_error(e)
     finally:
         db.close()
 

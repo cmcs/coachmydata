@@ -3,6 +3,7 @@ Generate a formatted training report from the Garmin SQLite DB.
 No LLM calls — pure data extraction for clipboard-to-Gemini workflow.
 """
 import sqlite3
+import traceback
 from datetime import date
 from pathlib import Path
 
@@ -26,8 +27,9 @@ def _q(conn, sql, params=()):
         cur.execute(sql, params)
         rows = cur.fetchall()
         return [str(r[0]).strip() for r in rows if r[0] is not None and str(r[0]).strip()]
-    except Exception as e:
-        return [f"(query error: {e})"]
+    except Exception:
+        traceback.print_exc()
+        return ['(query error: see the server log)']
 
 
 def generate_report(garmin_db_path: str) -> str:

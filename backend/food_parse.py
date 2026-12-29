@@ -69,9 +69,13 @@ def _parse_json(content):
     elif '```' in content:
         content = content.split('```')[1].split('```')[0]
     start, end = content.find('{'), content.rfind('}')
-    if start == -1 or end == -1:
-        raise ValueError(f"No JSON in estimate: {content[:200]}")
-    return json.loads(content[start:end + 1])
+    try:
+        if start == -1 or end == -1:
+            raise ValueError('no JSON')
+        return json.loads(content[start:end + 1])
+    except ValueError as e:
+        log.warning('Unreadable food estimate (%s): %s', e, content[:200])
+        raise ValueError("Couldn't read the estimate. Please try again") from e
 
 
 def _number(v):

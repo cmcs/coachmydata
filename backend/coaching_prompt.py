@@ -496,7 +496,7 @@ def get_athlete_profile(db_path):
                 else:
                     age = 'Unknown'
             except Exception as e:
-                print(f"Error calculating age from birth_date {birth_date}: {e}")
+                print(f"Could not read the birth date from Garmin ({type(e).__name__})")
                 age = 'Unknown'
 
             return age, gender

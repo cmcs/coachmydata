@@ -14,6 +14,7 @@ from sqlalchemy.pool import StaticPool
 import garmin_connect_api
 import plan_generator
 import plan_handler
+from errors import UserError
 from models import Base, Goal, TrainingPlan, TrainingWorkout, User, UserSettings
 
 
@@ -45,7 +46,7 @@ def client(monkeypatch):
     monkeypatch.setattr(plan_generator, 'get_llm_client', lambda: None)
 
     def writer(self, goal, *a, **k):
-        raise ValueError(f'plan writer reached for {goal.id}')
+        raise UserError(f'plan writer reached for {goal.id}')
     monkeypatch.setattr(plan_generator.PlanGenerator, '_generate_with_ai', writer)
     return c
 
