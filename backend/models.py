@@ -537,3 +537,13 @@ class Invite(Base):
     email = Column(String, primary_key=True)  # lower case, as the callback compares
     invited_by = Column(String, ForeignKey('users.id'))
     created_at = Column(DateTime, server_default=func.now())
+
+
+class AIKey(Base):
+    """An AI provider's key an admin entered in the app (ai_keys.py). One for the
+    whole server; a key set in the environment is used instead"""
+    __tablename__ = 'ai_keys'
+
+    name = Column(String, primary_key=True)  # 'claude' | 'gemini'
+    key_encrypted = Column(String, nullable=False)  # Encrypted with Fernet
+    updated_at = Column(DateTime, server_default=func.now(), onupdate=func.now())

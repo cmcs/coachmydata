@@ -3,6 +3,8 @@ LLM client factory — returns Anthropic (the default), Gemini or Bedrock based 
 """
 import os
 
+import ai_keys
+
 
 class ResponseTruncated(Exception):
     """The model hit its output token limit mid-response.
@@ -32,7 +34,7 @@ def get_quick_client():
     """The client for small one-shot jobs (food estimates), or None to use the
     main one. QUICK_LLM_PROVIDER=gemini sends them to Gemini's free tier
     (QUICK_GEMINI_MODEL, default gemini-3.5-flash-lite) so they don't cost Claude tokens."""
-    if os.getenv('QUICK_LLM_PROVIDER') != 'gemini' or not os.getenv('GEMINI_API_KEY'):
+    if os.getenv('QUICK_LLM_PROVIDER') != 'gemini' or not ai_keys.get('gemini'):
         return None
     from gemini_client import GeminiClient
     # 20 s: past that, falling back to the main client is quicker than waiting
@@ -41,8 +43,8 @@ def get_quick_client():
 
 def get_free_chat_client():
     """Gemini for the chat drawer's Free mode (FREE_CHAT_GEMINI_MODEL), or None
-    without a GEMINI_API_KEY"""
-    if not os.getenv('GEMINI_API_KEY'):
+    without a Gemini key"""
+    if not ai_keys.get('gemini'):
         return None
     from gemini_client import GeminiClient
     # Per request, and a chat turn makes several: past this, Standard answers instead

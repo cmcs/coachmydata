@@ -16,6 +16,7 @@ import sys
 import anthropic
 
 import ai_usage
+import ai_keys
 from ai_setup import explained
 from llm_client import ResponseTruncated
 
@@ -93,8 +94,8 @@ class AnthropicClient:
     """Client for the Claude API with tool calling, matching BedrockClient interface"""
 
     def __init__(self):
-        # None falls back to the SDK's own lookup (ANTHROPIC_API_KEY etc.)
-        self.client = anthropic.Anthropic(api_key=os.getenv('CLAUDE_API_KEY') or None)
+        # None falls back to the SDK's own lookup (ANTHROPIC_AUTH_TOKEN etc.)
+        self.client = anthropic.Anthropic(api_key=ai_keys.get('claude'))
         self.model_id = os.getenv('ANTHROPIC_MODEL', 'claude-opus-5-6')
         self.model_lite = os.getenv('ANTHROPIC_MODEL_LITE', 'claude-haiku-5-5')
         self.chat_modes = CHAT_MODES

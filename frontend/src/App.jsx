@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Dashboard from './components/Dashboard';
 import LoginPage from './components/LoginPage';
+import AIKeyStep from './components/AIKeyStep';
 import SetupScreen from './components/SetupScreen';
 import SyncingScreen from './components/SyncingScreen';
 import BasicSignInWarning from './components/BasicSignInWarning';
@@ -9,6 +10,8 @@ import './App.css';
 
 function App() {
   const [user, setUser] = useState(null);
+  // An admin's step before Garmin, on a server with no AI key; skippable
+  const [needsAIKey, setNeedsAIKey] = useState(false);
   const [needsSetup, setNeedsSetup] = useState(false);
   // The first Garmin sync's progress, until it's done or the athlete goes on in
   const [firstSync, setFirstSync] = useState(false);
@@ -20,6 +23,7 @@ function App() {
       if (data.authenticated) {
         setUser(data.user);
         const setup = await api.getSetupStatus();
+        setNeedsAIKey(setup.needs_ai_key);
         setNeedsSetup(setup.needs_setup);
         setFirstSync(setup.first_sync);
       }
@@ -32,6 +36,7 @@ function App() {
   const handleLogout = async () => {
     await api.authLogout();
     setUser(null);
+    setNeedsAIKey(false);
     setNeedsSetup(false);
     setFirstSync(false);
   };
@@ -56,7 +61,9 @@ function App() {
   return (
     <>
       {user.sign_in === 'password' && <BasicSignInWarning plainHttp={user.plain_http} />}
-      {needsSetup
+      {needsAIKey
+        ? <AIKeyStep plainHttp={user.plain_http} onDone={() => setNeedsAIKey(false)} />
+        : needsSetup
         ? <SetupScreen user={user} onComplete={handleSetupComplete} onLogout={handleLogout} />
         : firstSync
           ? <SyncingScreen onComplete={handleFirstSyncDone} />

@@ -6,6 +6,7 @@ import os
 from google import genai
 from google.genai import types
 
+import ai_keys
 import ai_usage
 from ai_setup import NO_GEMINI_KEY, AISetupError, explained
 from llm_client import ResponseTruncated
@@ -19,7 +20,7 @@ class GeminiClient:
     """Client for Google Gemini with tool calling, matching BedrockClient interface"""
 
     def __init__(self, model_id=None, timeout=None):
-        api_key = os.getenv('GEMINI_API_KEY')
+        api_key = ai_keys.get('gemini')
         if not api_key:
             raise AISetupError(NO_GEMINI_KEY)
 

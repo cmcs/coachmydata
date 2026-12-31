@@ -92,8 +92,8 @@ cd backend && python3.12 -m venv venv && ./venv/bin/pip install -r requirements.
 cd frontend && npm install && cd ..
 ```
 
-**3. Settings**: copy the two templates, then fill in the **Required** part of
-`.env` (the Claude key):
+**3. Settings**: copy the two templates, then fill in the
+Claude key in `.env`:
 
 ```bash
 cp .env.example .env
@@ -129,9 +129,10 @@ defaults to Sonnet, and the Free chat mode uses Gemini's free tier if you add a
 
 To use it from your phone, run it with Docker on a computer or server at home:
 
-1. `.env` as above, plus `CADDYFILE=Caddyfile.http`
+1. `cp .env.example .env`, and set `CADDYFILE=Caddyfile.http` in it
 2. `docker compose up -d --build`
-3. Open `http://<the server's address>` and choose a password.
+3. Open `http://<the server's address>` and choose a
+   password. The app then asks for your Claude key, unless it's in `.env`.
 
 Changed `.env` later? Run `docker compose up -d` to pick it up;
 `docker compose restart` doesn't.
@@ -227,12 +228,12 @@ development only, `.env.dev` (see `.env.dev.example`). The main ones:
 | Variable | What it's for |
 |----------|---------------|
 | `LLM_PROVIDER` | `anthropic` (the default), `bedrock` or `gemini` |
-| `CLAUDE_API_KEY`, `PLAN_MODEL` | Claude API key; model used for plan generation |
+| `CLAUDE_API_KEY`, `PLAN_MODEL` | Claude API key, if not entered in the app (Settings → AI keys, admins); model used for plan generation |
 | `ENCRYPTION_KEY` | encrypts stored Garmin passwords; made on first start (in `data/keys/`) if empty. Keep it, never change it |
 | `FLASK_SECRET_KEY` | signs login cookies; made on first start (in `data/keys/`) if empty |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in ([guide](docs/google-sign-in.md)); empty = one password |
 | `SITE_DOMAIN`, `CADDYFILE` | HTTPS through Caddy, or plain HTTP at home ([guide](docs/https.md)) |
-| `GEMINI_API_KEY` | optional: Gemini's free tier for the Free chat mode and quick jobs |
+| `GEMINI_API_KEY` | optional, and can be entered in the app: Gemini's free tier for the Free chat mode and quick jobs |
 | `SYNC_HOOK_TOKEN`, `SYNC_HOOK_EMAIL` | sync hook for home automation; unset turns it off |
 
 ## Maintainer notes

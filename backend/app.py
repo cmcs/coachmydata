@@ -73,6 +73,7 @@ from models import User, UserSettings, SyncJob, Invite
 from crypto import encrypt_password
 from garmin_sync import GarminSync
 from sync_start import running_sync, start_sync
+import ai_keys
 import ai_usage
 import garmin_profile
 from ai_setup import AISetupError
@@ -345,11 +346,14 @@ def setup_status():
         user = require_auth()
         settings = db.query(UserSettings).filter(UserSettings.user_id == user.id).first()
 
+        needs_setup = settings is None or not settings.garmin_password_encrypted
         has_data = settings is not None and _has_garmin_data(user)
 
         return jsonify({
-            'needs_setup': settings is None or not settings.garmin_password_encrypted,
+            'needs_setup': needs_setup,
             'has_data': has_data,
+            # Asked before Garmin, and not again once that's connected
+            'needs_ai_key': needs_setup and bool(user.is_admin) and ai_keys.missing(),
             # The progress screen shows until the first sync has saved something
             'first_sync': not has_data and running_sync(db, user.id) is not None,
             'user': {
@@ -1311,6 +1315,34 @@ def admin_remove_invite(email):
     import admin_users
     require_admin()
     return _admin_call(lambda db: admin_users.remove_invite(db, email))
+
+
+@app.route('/api/admin/ai-keys', methods=['GET'])
+def admin_ai_keys():
+    """Where each AI key comes from, never the key itself"""
+    require_admin()
+    return jsonify(ai_keys.status())
+
+
+@app.route('/api/admin/ai-keys/<name>', methods=['PUT', 'DELETE'])
+def admin_change_ai_key(name):
+    """Save ({key}) or remove the Claude or Gemini key. 409 when the server's
+    environment sets it"""
+    require_admin()
+    db = SessionLocal()
+    try:
+        if request.method == 'DELETE':
+            ai_keys.remove(db, name)
+        else:
+            data = request.get_json(silent=True)
+            ai_keys.save(db, name, data.get('key') if isinstance(data, dict) else None)
+        return jsonify(ai_keys.status())
+    except ai_keys.AIKeyError as e:
+        return jsonify({'error': str(e)}), e.status
+    except Exception as e:
+        return server_error(e)
+    finally:
+        db.close()
 
 
 @app.route('/api/coaching-prompt', methods=['GET'])

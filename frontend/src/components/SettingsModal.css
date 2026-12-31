@@ -654,3 +654,9 @@
 
 .users-invite span:first-child { overflow-wrap: anywhere; min-width: 0; }
 .users-invite-when { color: #9CA3AF; font-size: 0.8125rem; margin-left: auto; white-space: nowrap; }
+
+.ai-key-row + .ai-key-row { margin-top: 1rem; }
+.ai-key-row .settings-sync-status { flex-wrap: wrap; margin-bottom: 0.5rem; }
+.ai-key-actions { display: flex; gap: 0.5rem; margin-left: auto; }
+.ai-key-row .btn-secondary { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+.ai-key-row .btn-primary { width: auto; padding: 0.5rem 1.25rem; font-size: 0.875rem; }

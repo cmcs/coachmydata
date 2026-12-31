@@ -171,6 +171,20 @@ function Dashboard({ user, onLogout }) {
     );
   }
 
+  // On every screen below, so a Garmin login or AI key can be fixed before any data is in
+  const settings = (
+    <>
+      <SettingsModal
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onOpenCoachingPrompt={() => setCoachingPromptOpen(true)}
+        onProfileChanged={() => loadDashboard()}
+        user={user}
+      />
+      <CoachingPrompt isOpen={coachingPromptOpen} onClose={() => setCoachingPromptOpen(false)} />
+    </>
+  );
+
   if (error || !dashboardData) {
     const noData = error === 'No Garmin data synced yet';
     return (
@@ -204,6 +218,7 @@ function Dashboard({ user, onLogout }) {
             </>
           )}
         </div>
+        {settings}
       </div>
     );
   }
@@ -328,15 +343,7 @@ function Dashboard({ user, onLogout }) {
         primarySport={dashboardData?.primary_sport}
       />
 
-      {/* Prompt Editor */}
-      <SettingsModal
-        isOpen={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        onOpenCoachingPrompt={() => setCoachingPromptOpen(true)}
-        onProfileChanged={() => loadDashboard()}
-        user={user}
-      />
-      <CoachingPrompt isOpen={coachingPromptOpen} onClose={() => setCoachingPromptOpen(false)} />
+      {settings}
 
       {/* Goals View */}
       <GoalsView

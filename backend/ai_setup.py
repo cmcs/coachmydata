@@ -12,15 +12,18 @@ class AISetupError(UserError):
     """The message is for the person using the app, and safe to show"""
 
 
+# An admin enters the key in the app, unless it's set in .env (ai_keys.py).
 # `docker compose restart` keeps the old .env; `up -d` reads the new one
 RESTART = 'in the .env file, then restart the app (with Docker: docker compose up -d).'
-NO_CLAUDE_KEY = f"AI isn't set up: this server has no Claude API key. Add CLAUDE_API_KEY {RESTART}"
-BAD_CLAUDE_KEY = f"Claude didn't accept this server's API key. Check CLAUDE_API_KEY {RESTART}"
+CHECK = 'An admin can change it in Settings → AI keys (or in the .env file, if it was set there).'
+ADD = 'An admin can add one in Settings → AI keys.'
+NO_CLAUDE_KEY = f"AI isn't set up: this server has no Claude API key. {ADD}"
+BAD_CLAUDE_KEY = f"Claude didn't accept this server's API key. {CHECK}"
 CLAUDE_FORBIDDEN = "This server's Claude API key isn't allowed to do this. Check its access in the Claude Console."
 CLAUDE_BILLING = ('Claude refused the request because of billing: the account may be out of credit or '
                   'over its spend limit. Check it in the Claude Console.')
-NO_GEMINI_KEY = f"AI isn't set up: this server has no Gemini API key. Add GEMINI_API_KEY {RESTART}"
-BAD_GEMINI_KEY = f"Gemini didn't accept this server's API key. Check GEMINI_API_KEY {RESTART}"
+NO_GEMINI_KEY = f"AI isn't set up: this server has no Gemini API key. {ADD}"
+BAD_GEMINI_KEY = f"Gemini didn't accept this server's API key. {CHECK}"
 AWS_REFUSED = f"AWS Bedrock didn't accept this server's credentials. Check the AWS settings {RESTART}"
 
 AWS_CODES = {'UnrecognizedClientException', 'InvalidSignatureException', 'ExpiredTokenException',
