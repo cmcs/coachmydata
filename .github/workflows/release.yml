@@ -55,8 +55,11 @@ jobs:
           load: true
           tags: coachmydata:check
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: VERSION=${{ steps.meta.outputs.version }}
       - name: Check
-        run: scripts/check-image.sh coachmydata:check
+        run: scripts/check-image.sh coachmydata:check "$VERSION"
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
       - uses: docker/login-action@v4
         if: github.event_name == 'push'
         with:
@@ -72,6 +75,7 @@ jobs:
         with:
           context: .
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: VERSION=${{ steps.meta.outputs.version }}
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
       - name: Note the digest
         if: github.event_name == 'push'

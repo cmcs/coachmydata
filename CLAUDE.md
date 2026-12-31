@@ -140,7 +140,7 @@ Settings → Shoes picks a Speed (`intervals`, `tempo`), Long run (`long`) and G
 
 ## Published Image
 
-`ghcr.io/cmcs/coachmydata` (Intel/AMD and ARM) is built by `.github/workflows/release.yml` when a version tag is pushed: `v0.8.0` publishes `0.8.0` and `latest`, `v0.8.0-rc.1` only itself. Only a release rebuilds it. CI must pass first, then each image is checked with `scripts/check-image.sh` (start with no settings, password, restart, the sync's browser opening a page; no Garmin sign-in); a pull request touching the image's files runs the same without publishing. `compose.quickstart.yml` is what newcomers download: the app alone on port 5001, with `PLAIN_HTTP=1` (logins without HTTPS, like `CADDYFILE=Caddyfile.http`). Production doesn't use it: `deploy-prod.sh` builds on the NAS (31 Dec 2026).
+`ghcr.io/cmcs/coachmydata` (Intel/AMD and ARM) is built by `.github/workflows/release.yml` when a version tag is pushed: `v0.8.0` publishes `0.8.0` and `latest`, `v0.8.0-rc.1` only itself. Only a release rebuilds it. CI must pass first, then each image is checked with `scripts/check-image.sh` (start with no settings, password, restart, the sync's browser opening a page; no Garmin sign-in); a pull request touching the image's files runs the same without publishing. `compose.quickstart.yml` is what newcomers download: the app alone on port 5001, with `PLAIN_HTTP=1` (logins without HTTPS, like `CADDYFILE=Caddyfile.http`). Production doesn't use it: `deploy-prod.sh` builds on the NAS (31 Dec 2026). Settings → About shows the version (`version.py`, on `/api/auth/me`): `APP_VERSION`, from the Dockerfile's `VERSION` build argument (the release tag, or `git describe` in `deploy-prod.sh`), else `git describe` when run from a checkout.
 
 ## Env Files
 

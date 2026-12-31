@@ -3,9 +3,10 @@
 # empty data folder. Needs Docker; stops and removes what it started. Doesn't sign
 # in to Garmin.
 #
-#   scripts/check-image.sh coachmydata:test
+#   scripts/check-image.sh coachmydata:test [the version it was built as]
 set -euo pipefail
-IMAGE="${1:?usage: scripts/check-image.sh <image>}"
+IMAGE="${1:?usage: scripts/check-image.sh <image> [version]}"
+VERSION="${2:-}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
 URL=http://localhost:5001
@@ -51,6 +52,9 @@ docker compose restart -t 5
 wait_up
 [ "$(keys)" = "$before" ] || fail "the secret keys changed on restart"
 curl -sf -b jar "$URL/api/setup/status" | grep -q '"needs_ai_key": *true' || fail "the login didn't last, or the AI key isn't asked for"
+if [ -n "$VERSION" ]; then
+  curl -sf -b jar "$URL/api/auth/me" | tr -d ' ' | grep -qF "\"version\":\"${VERSION#v}\"" || fail "Settings wouldn't show version ${VERSION#v}"
+fi
 
 echo "==> The app doesn't run as root, and the licences are there"
 in_app sh -c 'test -s /app/LICENSE && test -s /app/THIRD_PARTY_NOTICES.md && test -s /app/garmin-givemydata/LICENSE' \

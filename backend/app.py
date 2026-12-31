@@ -75,6 +75,7 @@ from crypto import encrypt_password
 import garmin_code
 from garmin_sync import GarminSync
 from sync_start import code_needed, running_sync, start_sync
+from version import VERSION
 import ai_keys
 import ai_usage
 import garmin_profile
@@ -181,7 +182,7 @@ def auth_me():
         'authenticated': True,
         'user': {'id': user.id, 'email': user.email, 'name': user.name,
                  'is_admin': bool(user.is_admin),
-                 'sign_in': sign_in_mode(), 'plain_http': PLAIN_HTTP,
+                 'sign_in': sign_in_mode(), 'plain_http': PLAIN_HTTP, 'version': VERSION,
                  **garmin_profile.summary(user.email)},
     })
 
