@@ -480,7 +480,7 @@ def _analysis_message(db, user, session, view):
 
 def analyse(db, user, session):
     """The coach's note on a fully ticked-off session, from Gemini's free tier.
-    Skipped (returns None) without a GEMINI_API_KEY or when Gemini fails: it
+    Skipped (returns None) without a Gemini key or when Gemini fails: it
     never falls back to a paid model. Made once per session; the caller commits."""
     import llm_client
     if session.analysis or not all_ticked(session):

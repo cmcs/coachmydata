@@ -61,6 +61,19 @@ export const api = {
     return res.json();
   },
 
+  // Admins: where each AI key comes from ({keys: {claude, gemini}: 'env' | 'app' | null, needed})
+  getAIKeys() {
+    return this.send('GET', '/api/admin/ai-keys');
+  },
+
+  saveAIKey(name, key) {
+    return this.send('PUT', `/api/admin/ai-keys/${name}`, { key });
+  },
+
+  removeAIKey(name) {
+    return this.send('DELETE', `/api/admin/ai-keys/${name}`);
+  },
+
   // Sync endpoints
   async getSyncStatus() {
     const res = await fetch(`${API_URL}/api/sync/status`, { credentials: 'include' });

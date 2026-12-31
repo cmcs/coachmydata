@@ -217,7 +217,7 @@ No headings, lists or markdown."""
 
 
 class AskUnavailable(Exception):
-    """No free model to answer with (no GEMINI_API_KEY)"""
+    """No free model to answer with (no Gemini key)"""
 
 
 def ask(db, user_id, name, question, note=None, llm=None):
@@ -228,7 +228,7 @@ def ask(db, user_id, name, question, note=None, llm=None):
     from models import AthleteProfile
     llm = llm or llm_client.get_free_chat_client()
     if not llm:
-        raise AskUnavailable('Quick answers need a GEMINI_API_KEY')
+        raise AskUnavailable('Quick answers need a Gemini API key: an admin can add one in Settings → AI keys')
     guide = db.query(ExerciseGuide).filter_by(name=name).first()
     profile = db.query(AthleteProfile).filter_by(user_id=user_id).first()
     kit = [e.get('label') or e.get('item') for e in (profile.equipment_json if profile else None) or []

@@ -145,3 +145,19 @@
   opacity: 0.9;
   font-size: 0.875rem;
 }
+
+.setup-skip {
+  display: block;
+  margin: 1rem auto 0;
+  padding: 0.5rem 1rem;
+  background: none;
+  border: none;
+  color: #4F5FD0;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.setup-skip-help {
+  text-align: center;
+}

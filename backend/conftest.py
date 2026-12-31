@@ -37,5 +37,16 @@ def _no_exercise_guide_calls(monkeypatch, request):
     monkeypatch.setattr(exercise_guide, 'map_new_names', lambda exercises: None)
 
 
+@pytest.fixture(autouse=True)
+def _no_saved_ai_keys(monkeypatch, request):
+    """Tests mustn't read (or call a model with) keys saved in a real app.db;
+    test_ai_keys.py opts out to test them on its own database"""
+    if request.node.get_closest_marker('saved_ai_keys'):
+        return
+    import ai_keys
+    monkeypatch.setattr(ai_keys, '_saved', lambda name: None)
+
+
 def pytest_configure(config):
+    config.addinivalue_line('markers', 'saved_ai_keys: read AI keys saved in the (test) DB')
     config.addinivalue_line('markers', 'records_usage: let ai_usage.record write (to a test DB)')
