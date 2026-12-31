@@ -26,8 +26,8 @@ Production is the `coachmydata` Container Station app on a QNAP NAS, deployed wi
 ## LLM Provider
 
 Configurable via `LLM_PROVIDER` in `.env`:
-- `anthropic` — Claude API (`CLAUDE_API_KEY`); what dev and prod run
-- `bedrock` — AWS Bedrock (Claude/Nova); the code default
+- `anthropic` — Claude API (`CLAUDE_API_KEY`); what dev and prod run, and the default
+- `bedrock` — AWS Bedrock (Claude/Nova)
 - `gemini` — Google Gemini API (free tier)
 
 `llm_client.py` factory returns the right client. `anthropic_client.py`, `gemini_client.py` and `bedrock_client.py` implement the same `converse_with_tool_handler(messages, tools, tool_handler, system_prompt, max_iterations, max_tokens, model_id)` interface. On the Claude API, a model still calling tools after `max_iterations` gets one more round with `tool_choice: none`, so it answers from what it gathered instead of failing; a reply with no text is logged as `empty` (16 Dec 2026). All three wrap it in `ai_setup.explained`: a missing or refused API key, or no credit, raises `AISetupError` with a message for the athlete saying what to fix, which the chat shows.
@@ -133,6 +133,8 @@ Settings → Shoes picks a Speed (`intervals`, `tempo`), Long run (`long`) and G
 `plan_generator.py`: system prompt tells the AI to call 6 tools (athlete_profile, garmin_week_summary x4, garmin_records, garmin_activities, garmin_race_predictions, recent_load), then return a JSON training plan. The AI reasons about the data to set paces, volumes, and periodization.
 
 ## Env Files
+
+Every setting but the AI key is optional. `ENCRYPTION_KEY` and `FLASK_SECRET_KEY` come from the environment, else `<DATA_DIR>/keys/`, where the app makes and saves them on first start (`server_keys.py`); it refuses to make an `ENCRYPTION_KEY` when app.db already holds Garmin passwords. The browser-protection headers are sent by the app (`protect_browser` in `app.py`), not Caddy, which adds only `Strict-Transport-Security` (31 Dec 2026).
 
 - `.env` — every setting (template `.env.example`: required first, then optional). The app's `load_dotenv()` looks upward from `backend/` and loads the first `.env` it finds, so a `backend/.env` (older setups) takes its place; Docker reads the root `.env`
 - `.env.dev` — dev-only switches (dev login, `DATA_DIR` under `data-dev/`), sourced by `scripts/dev.sh` on top of `.env`. With the dev login on, the backend listens on 127.0.0.1 only

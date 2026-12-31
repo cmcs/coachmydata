@@ -2,22 +2,10 @@
 Encryption utilities for storing sensitive data
 """
 from cryptography.fernet import Fernet
-import os
-import base64
 
-# Get encryption key. No silent fallback: a generated-on-the-fly key dies with
-# the process, so anything encrypted under it (stored Garmin passwords) becomes
-# unreadable on the next boot — a silent data-loss footgun. Fail loudly instead.
-ENCRYPTION_KEY = os.getenv('ENCRYPTION_KEY')
+from server_keys import encryption_key
 
-if not ENCRYPTION_KEY:
-    raise RuntimeError(
-        "ENCRYPTION_KEY is not set — refusing to start (silent key generation "
-        "corrupts stored Garmin credentials). Generate one with: "
-        "python3 -c \"import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())\""
-    )
-
-cipher = Fernet(ENCRYPTION_KEY.encode() if isinstance(ENCRYPTION_KEY, str) else ENCRYPTION_KEY)
+cipher = Fernet(encryption_key().encode())
 
 
 def encrypt_password(password: str) -> str:

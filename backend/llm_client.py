@@ -1,5 +1,5 @@
 """
-LLM client factory — returns Gemini, Anthropic or Bedrock based on LLM_PROVIDER env var
+LLM client factory — returns Anthropic (the default), Gemini or Bedrock based on LLM_PROVIDER env var
 """
 import os
 
@@ -15,7 +15,7 @@ class ResponseTruncated(Exception):
 
 
 def get_llm_client():
-    provider = os.getenv('LLM_PROVIDER', 'bedrock')
+    provider = os.getenv('LLM_PROVIDER') or 'anthropic'
 
     if provider == 'gemini':
         from gemini_client import GeminiClient

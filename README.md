@@ -93,7 +93,7 @@ cd frontend && npm install && cd ..
 ```
 
 **3. Settings**: copy the two templates, then fill in the **Required** part of
-`.env` (the Claude key, and two secrets made with the commands shown there):
+`.env` (the Claude key):
 
 ```bash
 cp .env.example .env
@@ -136,7 +136,8 @@ To use it from your phone, run it with Docker on a computer or server at home:
 Changed `.env` later? Run `docker compose up -d` to pick it up;
 `docker compose restart` doesn't.
 
-Data lives in `./data`; back it up. Forgotten the password? Delete
+Data lives in `./data`; back it up, and keep the backup private: `data/keys/` in it
+holds the key that opens the stored Garmin password. Forgotten the password? Delete
 `./data/password` and open the site again to choose a new one. That signs out
 every device, and your data stays.
 
@@ -225,10 +226,10 @@ development only, `.env.dev` (see `.env.dev.example`). The main ones:
 
 | Variable | What it's for |
 |----------|---------------|
-| `LLM_PROVIDER` | `anthropic` (the default in the template), `bedrock` or `gemini` |
+| `LLM_PROVIDER` | `anthropic` (the default), `bedrock` or `gemini` |
 | `CLAUDE_API_KEY`, `PLAN_MODEL` | Claude API key; model used for plan generation |
-| `ENCRYPTION_KEY` | encrypts stored Garmin passwords; keep it, never change it |
-| `FLASK_SECRET_KEY` | signs login cookies; the app won't start without it |
+| `ENCRYPTION_KEY` | encrypts stored Garmin passwords; made on first start (in `data/keys/`) if empty. Keep it, never change it |
+| `FLASK_SECRET_KEY` | signs login cookies; made on first start (in `data/keys/`) if empty |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in ([guide](docs/google-sign-in.md)); empty = one password |
 | `SITE_DOMAIN`, `CADDYFILE` | HTTPS through Caddy, or plain HTTP at home ([guide](docs/https.md)) |
 | `GEMINI_API_KEY` | optional: Gemini's free tier for the Free chat mode and quick jobs |

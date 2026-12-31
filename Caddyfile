@@ -11,15 +11,7 @@
 }
 
 {$SITE_DOMAIN} {
-    # Browser hardening. No Content-Security-Policy beyond framing yet: the map
-    # (MapLibre, OpenFreeMap tiles) and Garmin's avatar images would need
-    # testing against one
-    header {
-        Strict-Transport-Security "max-age=31536000; includeSubDomains"
-        X-Content-Type-Options "nosniff"
-        Referrer-Policy "strict-origin-when-cross-origin"
-        X-Frame-Options "DENY"
-        Content-Security-Policy "frame-ancestors 'none'"
-    }
+    # The other browser-protection headers come from the app
+    header Strict-Transport-Security "max-age=31536000; includeSubDomains"
     reverse_proxy app:5001
 }

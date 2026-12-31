@@ -1,8 +1,4 @@
-"""Another athlete's goal or workout can't be used, even with its id; and the
-app won't start without a key to sign logins"""
-import os
-import subprocess
-import sys
+"""Another athlete's goal or workout can't be used, even with its id"""
 from datetime import datetime
 from types import SimpleNamespace
 
@@ -71,12 +67,3 @@ def test_a_plan_is_generated_only_for_the_athletes_own_goal(client):
     client.user = 'u1'
     assert client.post('/api/goals/g/generate-plan').json == {'error': 'plan writer reached for g'}
     assert coach() == {'error': 'plan writer reached for g'}
-
-
-def test_the_app_refuses_to_start_without_a_secret_key(tmp_path):
-    # Blank rather than unset: load_dotenv would fill an unset one from a real .env
-    env = {**os.environ, 'FLASK_SECRET_KEY': '', 'DATA_DIR': str(tmp_path),
-           'DATABASE_URL': f'sqlite:///{tmp_path}/app.db'}
-    run = subprocess.run([sys.executable, '-c', 'import app'], env=env, capture_output=True, text=True,
-                         cwd=os.path.dirname(os.path.abspath(__file__)))
-    assert run.returncode != 0 and 'FLASK_SECRET_KEY is not set' in run.stderr

@@ -12,6 +12,8 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from server_keys import flask_secret_key
+
 # Load environment variables
 load_dotenv()
 
@@ -22,13 +24,9 @@ IN_CONTAINER = Path('/.dockerenv').exists()
 # Initialize Flask app
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
-# Signs the login cookies. No default: this code is public, so anyone could forge
-# a login on a server running with one
-app.config['SECRET_KEY'] = os.getenv('FLASK_SECRET_KEY')
-if not app.config['SECRET_KEY']:
-    raise RuntimeError(
-        'FLASK_SECRET_KEY is not set, refusing to start. Generate one with: '
-        'python3 -c "import secrets; print(secrets.token_hex(32))"')
+# Signs the login cookies. Never a fixed default: this code is public, so anyone
+# could forge a login on a server running with one
+app.config['SECRET_KEY'] = flask_secret_key()
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 # The largest upload is a food photo, resized in the browser to 1568 px (about 1-2 MB as base64)
 app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
@@ -41,6 +39,20 @@ CORS(app, supports_credentials=True, origins=[
     'http://localhost:5173',
     'http://localhost:3000',
 ])
+
+
+@app.after_request
+def protect_browser(response):
+    """Browser hardening, here so it's there with any proxy or none. Caddy adds
+    Strict-Transport-Security where there's HTTPS. No Content-Security-Policy
+    beyond framing yet: the map (MapLibre, OpenFreeMap tiles) and Garmin's avatar
+    images would need testing against one"""
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+    response.headers['X-Frame-Options'] = 'DENY'
+    response.headers['Content-Security-Policy'] = "frame-ancestors 'none'"
+    return response
+
 
 # Google OAuth. Without both settings, sign-in is one password (password_login.py)
 GOOGLE_ENABLED = bool((os.getenv('GOOGLE_CLIENT_ID') or '').strip()
