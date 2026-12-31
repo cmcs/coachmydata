@@ -403,8 +403,8 @@ function SettingsModal({ isOpen, onClose, onOpenCoachingPrompt, onProfileChanged
                 <h3>About</h3>
                 <p className="settings-section-desc">
                   CoachMyData is free software under the{' '}
-                  <a href={LICENSE_URL} target="_blank" rel="noopener noreferrer">GNU AGPL v3.0 or later</a>,
-                  built on{' '}
+                  <a href={LICENSE_URL} target="_blank" rel="noopener noreferrer">GNU AGPL v3.0 or later</a>.
+                  Garmin data downloaded with{' '}
                   <a href="https://github.com/nrvim/garmin-givemydata" target="_blank" rel="noopener noreferrer">garmin-givemydata</a>.{' '}
                   <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">Source code</a>
                 </p>

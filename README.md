@@ -17,15 +17,6 @@ from OpenFreeMap.
 
 *Screenshots use a made-up demo athlete (`scripts/make_demo_data.py`).*
 
-## Built on garmin-givemydata
-
-This app wouldn't exist without
-[garmin-givemydata](https://github.com/nrvim/garmin-givemydata) by Alex
-([@nrvim](https://github.com/nrvim)): *"It's YOUR data. Take it back."* It does
-the hard part, getting everything out of Garmin Connect and into a local SQLite
-database, and CoachMyData is built on top of it. If you find this useful, go and
-star that project too.
-
 ## What it does
 
 **Coaching**
@@ -55,6 +46,9 @@ star that project too.
   distance.
 - **Rowing as a primary sport**: erg and on-water sessions with stroke rate,
   strokes and on-water /500 m splits, and a rowing coach instead of a running one.
+- **Nutrition**: log food from a photo, a label or a description, or from your own
+  ingredients and meals. See intake against what Garmin says you burned, and your
+  weight trend. The coach can set targets with you, within built-in safety limits.
 - Walks and hikes count as load on the legs, judged by distance on foot.
 
 **Platform**
@@ -67,55 +61,48 @@ star that project too.
 
 ## Quick start
 
-Try it on your own computer first. This runs the development setup, which signs
-you in without Google.
+You run it on a computer at home, or a home server or NAS, and open it in a
+browser on any device on your network.
 
 **You need**
-- Python 3.14 and Node.js (22.12 or later)
-- Google Chrome or Chromium: the Garmin sync drives a browser to sign in to
-  Garmin Connect
-- A Garmin Connect account with a watch's data in it
+- [Docker](https://docs.docker.com/get-started/get-docker/) with Compose
+  (Docker Desktop includes it), on an Intel/AMD or ARM machine
+- A Garmin Connect account with a watch's data in it, **without two-step
+  verification**: Garmin asks those accounts for a code, and the sync has no way
+  to enter it yet
 - A Claude API key from <https://console.anthropic.com/> (paid by use; see
-  [What it costs](#what-it-costs))
+  [What it costs](#what-it-costs)). You can add it later: syncing works without one
 
-**1. Get the code**, with garmin-givemydata (a git submodule):
-
-```bash
-git clone --recurse-submodules https://github.com/cmcs/coachmydata.git
-cd coachmydata
-```
-
-**2. Install**:
+**1. Download one file** into a folder of its own:
 
 ```bash
-cd backend && python3.14 -m venv venv && ./venv/bin/pip install -r requirements.txt && cd ..
-cd frontend && npm install && cd ..
+mkdir coachmydata && cd coachmydata
+curl -o docker-compose.yml https://raw.githubusercontent.com/cmcs/coachmydata/main/compose.quickstart.yml
 ```
 
-**3. Settings**: copy the two templates, then fill in the
-Claude key in `.env`:
+**2. Start it**:
 
 ```bash
-cp .env.example .env
-cp .env.dev.example .env.dev
+docker compose up -d
 ```
 
-**4. Start it**:
+**3. Set it up in the browser**: open <http://localhost:5001>, or
+`http://<that computer's address>:5001` from another device.
+- Choose a password.
+- Paste your Claude API key.
+- Enter your Garmin email and password. **Connect & Sync Data** fetches the last
+  90 days, which can take 5-10 minutes.
 
-```bash
-./start       # backend on localhost:5001, app on http://localhost:5173
-```
+Then set a goal and ask the coach for a plan. For older history (up to 3 years,
+which takes much longer), use **Full sync** from the Sync menu.
 
-**5. Sign in and sync**: open <http://localhost:5173> and choose **Sign in as
-dev**. The welcome screen asks for your Garmin email and password; **Connect &
-Sync Data** fetches the last 90 days. For older history (up to 3 years, which
-takes much longer), use **Full sync** from the Sync menu. Then set a goal and ask
-the coach for a plan.
+Garmin syncs have been run for real on both kinds of machine: Intel/AMD, and ARM (a
+Raspberry Pi with 8 GB of memory, where the first sync took under 4 minutes).
 
-Garmin accounts with two-step verification haven't been tried with the in-app
-sync yet.
-
-Dev data lives in `data-dev/`; delete it to start again.
+**This is basic protection, for one athlete on a home network.** Without HTTPS,
+others on the network could read what you send, passwords and keys included.
+Whoever opens the site first chooses the password. Don't open it to the internet
+like this: see [Beyond your home network](#beyond-your-home-network).
 
 ### What it costs
 
@@ -123,29 +110,34 @@ The app itself is free. Model calls are paid to Anthropic from your API key:
 each chat reply shows the model and its estimated cost, and **Settings → AI
 usage** totals the month by model and feature. Training plans use Opus; chat
 defaults to Sonnet, and the Free chat mode uses Gemini's free tier if you add a
-`GEMINI_API_KEY`. The Anthropic Console has your actual bill.
+Gemini key. The Anthropic Console has your actual bill.
 
-### Running it for real
+### Looking after it
 
-To use it from your phone, run it with Docker on a computer or server at home:
+Everything is in the `data` folder next to `docker-compose.yml`. **Back it up, and
+keep the backup private:** it holds your stored Garmin password and the key that
+opens it (in `data/keys/`). Always keep and restore the folder whole: without that
+key, the app won't start.
 
-1. `cp .env.example .env`, and set `CADDYFILE=Caddyfile.http` in it
-2. `docker compose up -d --build`
-3. Open `http://<the server's address>` and choose a
-   password. The app then asks for your Claude key, unless it's in `.env`.
+**To update**, copy the data first. An update can change the database, and an older
+version may not be able to read it afterwards:
 
-Changed `.env` later? Run `docker compose up -d` to pick it up;
-`docker compose restart` doesn't.
+```bash
+docker compose down
+cp -r data data-backup-$(date +%F)
+docker compose pull
+docker compose up -d
+```
 
-Data lives in `./data`; back it up, and keep the backup private: `data/keys/` in it
-holds the key that opens the stored Garmin password. Forgotten the password? Delete
-`./data/password` and open the site again to choose a new one. That signs out
-every device, and your data stays.
+**Forgotten the password?** Delete `data/password` and open the site again to choose
+a new one. That signs out every device, and your data stays. Until you do, anyone
+on your network who opens the site first can choose it.
 
-**This is basic protection, for one athlete on a home network.** Without HTTPS,
-others on the network could read what you send, passwords included. Whoever opens
-the site first, or first after a reset, chooses the password. Don't open the server
-to the internet like this. To do that, or to share it with others, set up:
+**To stop it**: `docker compose down`. Your data stays.
+
+### Beyond your home network
+
+To open it to the internet, or share it with others, set up both:
 
 - **HTTPS** through Caddy, for a public site or one only on your home network:
   [docs/https.md](docs/https.md)
@@ -167,6 +159,13 @@ summaries, recent load, activities, records, race predictions, rowing sessions,
 strength history, volume history, raw SQL, and the plan-editing tools. It
 decides what to look at. Tool definitions are in `backend/mcp_tools.py`, handlers
 in `backend/mcp_handler.py`. See `CLAUDE.md` for the full list and design rules.
+
+**Getting the data from Garmin**: Garmin's official API is for businesses, so the app
+uses [garmin-givemydata](https://github.com/nrvim/garmin-givemydata), an open-source
+tool by Alex ([@nrvim](https://github.com/nrvim)). It signs in to Garmin Connect as you
+and downloads your data into `garmin.db`. CoachMyData does the rest: the coach and its
+tools, training plans and how they adapt, matching runs to the plan, feedback, strength,
+rowing, nutrition, weather and terrain, and the app itself.
 
 ## Project structure
 
@@ -201,14 +200,16 @@ coachmydata/
 │   └── deploy-prod.sh        ship, build and restart on a QNAP NAS
 ├── deploy/                   QNAP Container Station templates
 ├── start                     (re)start dev backend + frontend together
-├── docker-compose.yml        app + Caddy
+├── compose.quickstart.yml    the Quick start's one file: the ready-made image, no Caddy
+├── docker-compose.yml        app + Caddy, for HTTPS
 ├── Dockerfile, Dockerfile.caddy, Caddyfile, Caddyfile.route53, Caddyfile.http
 └── data/, data-dev/          databases and FIT files (not in git)
 ```
 
 ## Development
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). In short: the Quick start above, then
+To run it from the code, follow [CONTRIBUTING.md](CONTRIBUTING.md#getting-set-up).
+Then:
 
 ```bash
 cd backend && ./venv/bin/python -m pytest      # backend tests, no settings needed
@@ -222,8 +223,12 @@ listens on this machine only.
 
 ## Configuration
 
-Settings live in `.env` (see `.env.example`, which explains each one) and, for
-development only, `.env.dev` (see `.env.dev.example`). The main ones:
+Every setting is optional. With the Quick start, add them to `docker-compose.yml`
+under `environment:`, one per line (`- SYNC_HOOK_TOKEN=...`), and run
+`docker compose up -d`. From a clone they live in `.env` (see `.env.example`, which
+explains each one) and, for development only, `.env.dev` (see `.env.dev.example`).
+After changing `.env`, `docker compose up -d` picks it up; `docker compose restart`
+doesn't. The main ones:
 
 | Variable | What it's for |
 |----------|---------------|
@@ -232,6 +237,7 @@ development only, `.env.dev` (see `.env.dev.example`). The main ones:
 | `ENCRYPTION_KEY` | encrypts stored Garmin passwords; made on first start (in `data/keys/`) if empty. Keep it, never change it |
 | `FLASK_SECRET_KEY` | signs login cookies; made on first start (in `data/keys/`) if empty |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in ([guide](docs/google-sign-in.md)); empty = one password |
+| `PLAIN_HTTP` | `1` allows sign-in without HTTPS, on a home network; set in the Quick start's file |
 | `SITE_DOMAIN`, `CADDYFILE` | HTTPS through Caddy, or plain HTTP at home ([guide](docs/https.md)) |
 | `GEMINI_API_KEY` | optional, and can be entered in the app: Gemini's free tier for the Free chat mode and quick jobs |
 | `SYNC_HOOK_TOKEN`, `SYNC_HOOK_EMAIL` | sync hook for home automation; unset turns it off |
@@ -254,8 +260,7 @@ Garmin password can't be read.
 ## License
 
 [GNU Affero General Public License v3.0 or later](LICENSE), the same licence as
-garmin-givemydata, which CoachMyData bundles and builds on. You can use, change
-and share it freely; if you share a changed version, or run one as a service for
+garmin-givemydata, which CoachMyData bundles. You can use, change and share it freely; if you share a changed version, or run one as a service for
 other people, you must make its source available under the same licence.
 
     CoachMyData: an AI coach for your own Garmin data

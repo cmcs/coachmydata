@@ -5,7 +5,7 @@ opening your server to the internet or sharing it. Until it's set up, the server
 has one password for one athlete, which is only basic protection. You need your
 own OAuth client from Google Cloud: it's free and takes about ten minutes. You
 don't need this to try the app locally, because development uses the dev login
-(see the README's Quick start).
+(see [CONTRIBUTING.md](../CONTRIBUTING.md#getting-set-up)).
 
 Google only sends people back to an `https://` address with a real domain, so set
 up HTTPS first: [https.md](https.md).
