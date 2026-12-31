@@ -55,6 +55,10 @@ ENV PYTHONUNBUFFERED=1
 LABEL org.opencontainers.image.source=https://github.com/cmcs/coachmydata \
       org.opencontainers.image.licenses=AGPL-3.0-or-later
 
+# Shown in Settings → About. Near the end, so a new version rebuilds nothing above
+ARG VERSION=
+ENV APP_VERSION=$VERSION
+
 EXPOSE 5001
 RUN chmod +x /app/backend/start.sh
 CMD ["/app/backend/start.sh"]
