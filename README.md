@@ -71,7 +71,7 @@ Try it on your own computer first. This runs the development setup, which signs
 you in without Google.
 
 **You need**
-- Python 3.12 and Node.js (22.12 or later)
+- Python 3.14 and Node.js (22.12 or later)
 - Google Chrome or Chromium: the Garmin sync drives a browser to sign in to
   Garmin Connect
 - A Garmin Connect account with a watch's data in it
@@ -88,7 +88,7 @@ cd coachmydata
 **2. Install**:
 
 ```bash
-cd backend && python3.12 -m venv venv && ./venv/bin/pip install -r requirements.txt && cd ..
+cd backend && python3.14 -m venv venv && ./venv/bin/pip install -r requirements.txt && cd ..
 cd frontend && npm install && cd ..
 ```
 
@@ -172,7 +172,7 @@ in `backend/mcp_handler.py`. See `CLAUDE.md` for the full list and design rules.
 
 ```
 coachmydata/
-├── backend/                  Flask API (Python 3.12)
+├── backend/                  Flask API (Python 3.14)
 │   ├── app.py                routes, auth, sync, chat
 │   ├── models.py             app.db models (SQLAlchemy, migrated with Alembic)
 │   ├── password_login.py     the one password, on a server without Google sign-in
