@@ -67,9 +67,8 @@ browser on any device on your network.
 **You need**
 - [Docker](https://docs.docker.com/get-started/get-docker/) with Compose
   (Docker Desktop includes it), on an Intel/AMD or ARM machine
-- A Garmin Connect account with a watch's data in it, **without two-step
-  verification**: Garmin asks those accounts for a code, and the sync has no way
-  to enter it yet
+- A Garmin Connect account with a watch's data in it. If it uses two-step
+  verification, the app asks for the code Garmin sends you
 - A Claude API key from <https://console.anthropic.com/> (paid by use; see
   [What it costs](#what-it-costs)). You can add it later: syncing works without one
 
