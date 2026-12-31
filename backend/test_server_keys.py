@@ -115,8 +115,9 @@ def test_claude_is_the_default_provider(monkeypatch, value):
     assert isinstance(llm_client.get_llm_client(), AnthropicClient)
 
 
-def test_every_response_carries_the_protection_headers():
+def test_every_response_carries_the_protection_headers(monkeypatch):
     import app as app_module
+    monkeypatch.setattr(app_module, 'ensure_db', lambda: None)
     client = app_module.app.test_client()
     for path in ('/api/health', '/api/no-such-route', '/'):
         headers = client.get(path).headers
