@@ -72,13 +72,14 @@ oauth.register(
 from database import init_db, get_db, SessionLocal, DATABASE_URL
 from models import User, UserSettings, SyncJob, Invite
 from crypto import encrypt_password
+import garmin_code
 from garmin_sync import GarminSync
-from sync_start import running_sync, start_sync
+from sync_start import code_needed, running_sync, start_sync
 import ai_keys
 import ai_usage
 import garmin_profile
 from ai_setup import AISetupError
-from errors import server_error
+from errors import UserError, server_error
 import password_login
 from paths import data_dir, garmin_db_for, garmin_dir_for
 
@@ -441,8 +442,26 @@ def sync_status():
             'error_message': sync_job.error_message,
             'records_synced': sync_job.records_synced,
             'running': running_sync(db, user.id) is not None,
+            # Garmin's two-step code: needed | checking | rejected while this sync waits for it
+            'garmin_code': getattr(garmin_code.waiting(sync_job.id), 'state', None),
+            'code_needed': code_needed(db, user.id),
             'has_data': _has_garmin_data(user)
         })
+    finally:
+        db.close()
+
+
+@app.route('/api/sync/code', methods=['POST'])
+def sync_code():
+    """Garmin's two-step code, for the signed-in athlete's running sync"""
+    db = SessionLocal()
+    try:
+        user = require_auth()
+        job = running_sync(db, user.id)
+        garmin_code.submit(job and job.id, (request.get_json(silent=True) or {}).get('code'))
+        return jsonify({'success': True})
+    except UserError as e:
+        return jsonify({'error': str(e)}), 400
     finally:
         db.close()
 
@@ -488,7 +507,7 @@ def hook_sync():
         if not settings:
             return jsonify({'error': 'No set-up user for SYNC_HOOK_EMAIL'}), 400
 
-        result = start_sync(db, user, settings)
+        result = start_sync(db, user, settings, automatic=True)
         print(f"[sync-hook] reason={reason} user={user.id} -> {result}", file=sys.stderr, flush=True)
         return jsonify(result)
     except Exception as e:

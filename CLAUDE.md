@@ -53,6 +53,10 @@ Settings → Users (`UsersSection.jsx`, shown when `is_admin`; `admin_users.py` 
 
 After Garmin is connected, `App.jsx` shows `SyncingScreen` until the first sync is done, or until the athlete opens the app early once something is saved (`has_data`: a row in garmin.db's `activity` or `daily_summary`; the file itself is there from the start). `/api/setup/status` `first_sync` brings it back after a reload. A failed or dead sync goes to the Dashboard, which offers a new one.
 
+## Garmin Two-Step Codes
+
+When Garmin asks for a code, garmin-givemydata prints a line and reads the code from stdin (`GARMIN_MFA_STDIN=1`, set for syncs the athlete starts). `garmin_code.py` follows those lines and holds the waiting sync in memory; `/api/sync/status` gives `garmin_code` (`needed` | `checking` | `rejected`) and `GarminCode.jsx` (syncing screen and Dashboard) sends the code to `POST /api/sync/code`. Codes are never stored or logged. The athlete has 10 minutes, which don't count towards the sync's time limit. An automatic sync (Home Assistant's hook) can't ask, so it stops, and automatic syncs are skipped until the athlete syncs by hand (`sync_start.code_needed`, read from the last job's `error_message`; the Dashboard says why). Workouts and shoes sent to Garmin outside a sync ask the athlete to press Sync first (`mfa_required`).
+
 ## Auto-sync from Home Assistant
 
 A home automation (Home Assistant here) calls `POST /api/hooks/sync` when it sees a new wake time or a new activity from Garmin. Bearer `SYNC_HOOK_TOKEN`, syncs the `SYNC_HOOK_EMAIL` login only; unset token = 404. Both the hook and the Sync button go through `sync_start.start_sync`: skips while a sync is running (its thread is alive, `garmin_sync.ACTIVE_JOBS`, or the job started in the last 15 min), then the 1-min cooldown. A sync is stopped after 5 minutes, a first or full one after 30. The Garmin login reaches garmin-givemydata in the process's environment, never a file; each sync deletes the plain-text `.env` older versions left in the athlete's Garmin folder (28 Dec 2026).

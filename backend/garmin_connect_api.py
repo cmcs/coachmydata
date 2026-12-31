@@ -178,6 +178,9 @@ def _open_session(settings, user_email):
     )
     try:
         if not client.login():
+            if getattr(client, 'mfa_required', False):
+                raise UserError('Garmin wants a code before this can go ahead. '
+                                'Press Sync, enter the code, then try again.')
             raise UserError('Garmin login failed — check credentials in Settings')
         yield client
     finally:

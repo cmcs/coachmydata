@@ -87,6 +87,13 @@
   border-left: 4px solid #EF4444;
 }
 
+.sync-progress.code-needed {
+  background: #FEF3C7;
+  border-left: 4px solid #D97706;
+  color: #78350F;
+  font-size: 0.9375rem;
+}
+
 .sync-progress-header {
   display: flex;
   align-items: center;
@@ -110,6 +117,10 @@
   50% {
     transform: scale(1.1);
   }
+}
+
+.sync-progress .garmin-code {
+  margin-top: 1rem;
 }
 
 .sync-progress-text {
