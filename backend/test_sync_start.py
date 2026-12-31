@@ -61,7 +61,7 @@ def test_starts_a_sync_with_no_history(db_session, started):
     result = sync_start.start_sync(db_session, _FakeUser('u1'), settings=None)
 
     assert result['success'] is True
-    assert started == [{'days': None, 'full': False, 'sync_job_id': result['sync_job_id']}]
+    assert started == [{'days': None, 'full': False, 'sync_job_id': result['sync_job_id'], 'automatic': False}]
     job = db_session.query(SyncJob).one()
     assert job.status == 'pending' and job.user_id == 'u1'
 
@@ -98,7 +98,7 @@ def test_a_job_is_active_while_its_thread_runs(monkeypatch, fails):
     import garmin_sync
     seen, go = [], threading.Event()
 
-    def fake_sync(self, days, full, job_id, first):
+    def fake_sync(self, days, full, job_id, first, automatic):
         seen.append((job_id in garmin_sync.ACTIVE_JOBS, first))
         go.wait(5)
         if fails:

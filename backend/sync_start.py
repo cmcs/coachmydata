@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import or_
 
+import garmin_code
 from garmin_sync import ACTIVE_JOBS, GarminSync
 from models import SyncJob
 
@@ -25,17 +26,29 @@ def running_sync(db, user_id):
     ).first()
 
 
-def start_sync(db, user, settings, days=None, full=False, force=False):
+def code_needed(db, user_id):
+    """Whether the last sync stopped because Garmin wanted a two-step code"""
+    last = db.query(SyncJob).filter(SyncJob.user_id == user_id).order_by(SyncJob.started_at.desc()).first()
+    return last is not None and last.status == 'failed' and last.error_message in garmin_code.STOPPED
+
+
+def start_sync(db, user, settings, days=None, full=False, force=False, automatic=False):
     """Start a background sync unless one is running or one just finished.
 
     Returns a JSON-able dict: {'success': True, 'sync_job_id': ...} or
     {'skipped': True, 'message': ...}.
+
+    An automatic one is also skipped while Garmin wants a code: each try could
+    send the athlete another, and only a sync they start can ask them for it.
     """
     now = datetime.utcnow()
 
     running = running_sync(db, user.id)
     if running:
         return {'skipped': True, 'sync_job_id': running.id, 'message': 'A sync is already running'}
+
+    if automatic and code_needed(db, user.id):
+        return {'skipped': True, 'message': garmin_code.NEEDED}
 
     # Cooldown: skip if a successful sync completed recently (unless forced)
     if not force:
@@ -54,6 +67,6 @@ def start_sync(db, user, settings, days=None, full=False, force=False):
     db.commit()
     db.refresh(sync_job)
 
-    GarminSync(user, settings, db).sync_async(days=days, full=full, sync_job_id=sync_job.id)
+    GarminSync(user, settings, db).sync_async(days=days, full=full, sync_job_id=sync_job.id, automatic=automatic)
 
     return {'success': True, 'sync_job_id': sync_job.id}

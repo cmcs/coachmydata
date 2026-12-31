@@ -9,6 +9,7 @@ import TrainingPlanView from './TrainingPlanView';
 import Navigation from './Navigation';
 import DashboardOverview from './DashboardOverview';
 import ActivitiesView from './ActivitiesView';
+import GarminCode from './GarminCode';
 import HealthView from './HealthView';
 import NutritionView from './NutritionView';
 import './Dashboard.css';
@@ -30,12 +31,15 @@ function Dashboard({ user, onLogout }) {
   const [planOpen, setPlanOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncStatus, setSyncStatus] = useState(null);
+  // Why syncs stopped, while Garmin wants a two-step code
+  const [codeNeeded, setCodeNeeded] = useState(null);
   const [activePlan, setActivePlan] = useState(null);
   const [loadingPlan, setLoadingPlan] = useState(false);
 
   useEffect(() => {
     loadDashboard();
     loadActivePlan();
+    checkForCode();
   }, []);
 
   // Runner or rower in the browser tab, once the sport is known
@@ -76,12 +80,77 @@ function Dashboard({ user, onLogout }) {
     }
   };
 
+  // A sync already waiting for a Garmin code (the page was reloaded), or stopped for one
+  const checkForCode = async () => {
+    try {
+      const status = await api.getSyncStatus();
+      if (status.garmin_code) {
+        setSyncing(true);
+        checkSync();
+      } else if (status.code_needed) {
+        setCodeNeeded(status.error_message);
+      }
+    } catch (err) {
+      console.error('Error checking sync status:', err);
+    }
+  };
+
+  // Follow the running sync until it's done
+  const checkSync = async () => {
+    try {
+      const status = await api.getSyncStatus();
+
+      if (status.status === 'running' || status.status === 'pending') {
+        setSyncStatus({
+          status: 'running',
+          progress: status.progress || 10,
+          message: status.progress_message || 'Syncing...',
+          garminCode: status.garmin_code,
+          records: status.records_synced
+        });
+        setTimeout(checkSync, 2000);
+      } else if (status.status === 'success') {
+        setSyncStatus({
+          status: 'success',
+          progress: 100,
+          message: status.progress_message || 'Sync complete!',
+          records: status.records_synced
+        });
+        // The sync marks matched workouts completed, so reload the plan too.
+        await Promise.all([loadDashboard(), loadActivePlan()]);
+        setTimeout(() => {
+          setSyncStatus(null);
+          setSyncing(false);
+        }, 4000);
+      } else if (status.status === 'failed' && status.code_needed) {
+        // Said by the banner, which stays
+        setCodeNeeded(status.error_message);
+        setSyncStatus(null);
+        setSyncing(false);
+      } else if (status.status === 'failed') {
+        setSyncStatus({
+          status: 'failed',
+          progress: 0,
+          message: 'Sync failed: ' + (status.error_message || 'Unknown error')
+        });
+        setTimeout(() => {
+          setSyncStatus(null);
+          setSyncing(false);
+        }, 5000);
+      }
+    } catch (err) {
+      console.error('Error checking sync status:', err);
+      setTimeout(checkSync, 3000);
+    }
+  };
+
   const handleSync = async (full = false) => {
     if (full && !confirm('Sync all historic data from Garmin? This may take several minutes.')) {
       return;
     }
 
     setSyncing(true);
+    setCodeNeeded(null);
     setSyncStatus({
       status: 'starting',
       progress: 0,
@@ -95,49 +164,6 @@ function Dashboard({ user, onLogout }) {
         progress: 5,
         message: full ? 'Sync started! Connecting to Garmin...' : 'Fetching latest data...'
       });
-
-      // Poll for completion
-      const checkSync = async () => {
-        try {
-          const status = await api.getSyncStatus();
-
-          if (status.status === 'running' || status.status === 'pending') {
-            setSyncStatus({
-              status: 'running',
-              progress: status.progress || 10,
-              message: status.progress_message || 'Syncing...',
-              records: status.records_synced
-            });
-            setTimeout(checkSync, 2000);
-          } else if (status.status === 'success') {
-            setSyncStatus({
-              status: 'success',
-              progress: 100,
-              message: status.progress_message || 'Sync complete!',
-              records: status.records_synced
-            });
-            // The sync marks matched workouts completed, so reload the plan too.
-            await Promise.all([loadDashboard(), loadActivePlan()]);
-            setTimeout(() => {
-              setSyncStatus(null);
-              setSyncing(false);
-            }, 4000);
-          } else if (status.status === 'failed') {
-            setSyncStatus({
-              status: 'failed',
-              progress: 0,
-              message: 'Sync failed: ' + (status.error_message || 'Unknown error')
-            });
-            setTimeout(() => {
-              setSyncStatus(null);
-              setSyncing(false);
-            }, 5000);
-          }
-        } catch (err) {
-          console.error('Error checking sync status:', err);
-          setTimeout(checkSync, 3000);
-        }
-      };
 
       setTimeout(checkSync, 2000);
     } catch (err) {
@@ -185,6 +211,12 @@ function Dashboard({ user, onLogout }) {
     </>
   );
 
+  const codeNeededBanner = codeNeeded && (
+    <div className="sync-progress code-needed" role="status">
+      <span aria-hidden="true">🔐</span> {codeNeeded}
+    </div>
+  );
+
   if (error || !dashboardData) {
     const noData = error === 'No Garmin data synced yet';
     return (
@@ -200,8 +232,11 @@ function Dashboard({ user, onLogout }) {
           onChatClick={() => setChatOpen(true)}
           syncing={syncing}
         />
+        {codeNeededBanner}
         <div className="dashboard-content" style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'1rem',padding:'3rem'}}>
-          {syncing && syncStatus ? (
+          {syncStatus?.garminCode ? (
+            <GarminCode state={syncStatus.garminCode} />
+          ) : syncing && syncStatus ? (
             <>
               <p style={{color:'var(--text-secondary)'}}>Syncing Garmin data…</p>
               <p style={{color:'var(--text-secondary)',fontSize:'0.9rem'}}>{syncStatus.message || ''}</p>
@@ -293,6 +328,8 @@ function Dashboard({ user, onLogout }) {
         syncing={syncing}
       />
 
+      {codeNeededBanner}
+
       {/* Sync Progress */}
       {syncStatus && (
         <div className={`sync-progress ${syncStatus.status}`}>
@@ -311,7 +348,8 @@ function Dashboard({ user, onLogout }) {
               )}
             </div>
           </div>
-          {syncStatus.status === 'running' && (
+          {syncStatus.garminCode && <GarminCode state={syncStatus.garminCode} />}
+          {syncStatus.status === 'running' && !syncStatus.garminCode && (
             <div className="sync-progress-bar-container">
               <div
                 className="sync-progress-bar"

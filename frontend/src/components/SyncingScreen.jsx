@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../api';
+import GarminCode from './GarminCode';
 import './SyncingScreen.css';
 
 // The first Garmin sync, straight after connecting. Leaves for the Dashboard when
@@ -87,6 +88,8 @@ function SyncingScreen({ onComplete }) {
                 Open the app to try again
               </button>
             </div>
+          ) : syncStatus.garmin_code ? (
+            <GarminCode state={syncStatus.garmin_code} />
           ) : (
             <>
               <div className="progress-bar">

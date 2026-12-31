@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from crypto import decrypt_password
 from paths import garmin_dir_for
+import garmin_code
 import threading
 
 # Jobs whose sync thread is alive in this process (the only one: start.sh), so a
@@ -41,7 +42,7 @@ class GarminSync:
         # Until 28 Dec 2026 each sync left the Garmin password here in plain text
         self.env_file.unlink(missing_ok=True)
 
-    def sync(self, days=None, full=False, sync_job_id=None, first=False):
+    def sync(self, days=None, full=False, sync_job_id=None, first=False, automatic=False):
         """
         Run garmin-givemydata sync for this user
 
@@ -54,6 +55,7 @@ class GarminSync:
             full: Force full re-sync (all historic data)
             sync_job_id: SyncJob ID to update progress
             first: The athlete's first sync, which gets longer to finish
+            automatic: Nobody is there to enter a code, so stop if Garmin wants one
         """
         from models import SyncJob, UserSettings
         from database import SessionLocal
@@ -123,6 +125,10 @@ class GarminSync:
             env['GARMIN_EMAIL'] = self.settings.garmin_email
             env['GARMIN_PASSWORD'] = decrypt_password(self.settings.garmin_password_encrypted)
 
+            # Garmin's two-step code comes in on stdin (garmin_code.py)
+            if not automatic:
+                env['GARMIN_MFA_STDIN'] = '1'
+
             # Debug logging
             print(f"DEBUG: Running command: {' '.join(cmd)}", file=sys.stderr, flush=True)
             print(f"DEBUG: Working directory: {garmin_dir}", file=sys.stderr, flush=True)
@@ -140,6 +146,7 @@ class GarminSync:
                 cmd,
                 cwd=str(garmin_dir),
                 env=env,
+                stdin=subprocess.DEVNULL if automatic else subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
@@ -167,6 +174,7 @@ class GarminSync:
 
                 while process.poll() is None:
                     # Read any output
+                    line = ''
                     try:
                         line = process.stdout.readline()
                         if line:
@@ -174,6 +182,26 @@ class GarminSync:
                             print(f"SYNC: {line.strip()}", file=sys.stderr, flush=True)
                     except:
                         pass
+
+                    event = garmin_code.heard(line, sync_job_id, process)
+                    request = garmin_code.waiting(sync_job_id)
+                    if event == 'nobody_to_ask':
+                        raise Exception(garmin_code.NEEDED)
+                    if event == 'asked' and sync_job:
+                        sync_job.progress_message = 'Waiting for the code Garmin sent you...'
+                        db.commit()
+                    if event == 'signed_in':
+                        # Waiting for the code doesn't count towards the time limit
+                        start_time += time.time() - request.since
+                        garmin_code.done(sync_job_id)
+                        if sync_job:
+                            sync_job.progress_message = 'Signed in to Garmin...'
+                            db.commit()
+                    elif request:
+                        if request.expired():
+                            raise Exception(garmin_code.NOT_ENTERED)
+                        time.sleep(1)
+                        continue
 
                     elapsed = time.time() - start_time
 
@@ -211,7 +239,13 @@ class GarminSync:
 
                 return_code = process.returncode
                 print(f"DEBUG: Return code: {return_code}", file=sys.stderr, flush=True)
+                if return_code != 0:
+                    if garmin_code.waiting(sync_job_id):  # its own time limit ran out first
+                        raise Exception(garmin_code.NOT_ENTERED)
+                    if remaining and garmin_code.heard(remaining, sync_job_id, process) == 'nobody_to_ask':
+                        raise Exception(garmin_code.NEEDED)
             finally:
+                garmin_code.done(sync_job_id)
                 self._reap_process_group(process)
 
             # Update progress after sync completes
@@ -346,11 +380,11 @@ class GarminSync:
         except Exception as e:
             print(f"Warning: Error enriching elevation data (non-fatal): {e}", file=sys.stderr)
 
-    def sync_async(self, days=None, full=False, sync_job_id=None, first=False):
+    def sync_async(self, days=None, full=False, sync_job_id=None, first=False, automatic=False):
         """Run sync in background thread"""
         def run():
             try:
-                self.sync(days, full, sync_job_id, first)
+                self.sync(days, full, sync_job_id, first, automatic)
             finally:
                 ACTIVE_JOBS.discard(sync_job_id)
 

@@ -80,6 +80,19 @@ export const api = {
     return res.json();
   },
 
+  async sendGarminCode(code) {
+    const res = await fetch(`${API_URL}/api/sync/code`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ code })
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || "Couldn't send the code. Try again.");
+    }
+  },
+
   async triggerSync(options = {}) {
     const res = await fetch(`${API_URL}/api/sync/trigger`, {
       method: 'POST',

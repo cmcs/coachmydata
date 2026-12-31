@@ -1,0 +1,48 @@
+.garmin-code {
+  max-width: 26rem;
+  margin: 0 auto;
+  text-align: center;
+  color: #111827;
+}
+
+.garmin-code h2 {
+  font-size: 1.25rem;
+  margin: 0 0 0.5rem;
+  color: inherit;
+}
+
+.garmin-code p {
+  margin: 0 0 1rem;
+  font-size: 0.9375rem;
+  color: #4B5563;
+}
+
+.garmin-code-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.garmin-code-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid #9CA3AF;
+  border-radius: 0.5rem;
+  background: white;
+  color: #111827;
+  font-size: 1.25rem;
+  letter-spacing: 0.15em;
+  text-align: center;
+}
+
+/* mobile.css makes these buttons full width */
+.garmin-code-row .btn-primary {
+  flex: none;
+  width: auto;
+}
+
+.garmin-code p.garmin-code-error {
+  margin: 0.75rem 0 0;
+  color: #B91C1C;
+  font-weight: 600;
+}
