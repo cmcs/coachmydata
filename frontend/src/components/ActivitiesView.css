@@ -144,8 +144,9 @@
   grid-template-columns: auto minmax(0, 2.4fr) 0.8fr 0.8fr 0.8fr 0.9fr 1.3fr 1fr;
 }
 
-.activities-table-full.with-shoes .activity-name-text { min-width: 0; }
-.activities-table-full.with-shoes .activity-name {
+/* Long names wrap instead of running into the distance. Scoped to the table for
+   the same reason as .activity-col-name below. */
+.activities-table-full .activity-name {
   white-space: normal;
   overflow-wrap: anywhere;
 }
