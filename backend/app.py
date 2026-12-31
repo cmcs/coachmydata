@@ -31,8 +31,9 @@ app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 # The largest upload is a food photo, resized in the browser to 1568 px (about 1-2 MB as base64)
 app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
 # IN_CONTAINER first: a leaked FLASK_ENV must never downgrade prod cookies to insecure.
-# The one way out is choosing the plain HTTP Caddyfile, for a home network (docs/https.md).
-PLAIN_HTTP = os.getenv('CADDYFILE') == 'Caddyfile.http'
+# The one way out is asking for plain HTTP, for a home network: PLAIN_HTTP=1, or the
+# plain HTTP Caddyfile (docs/https.md).
+PLAIN_HTTP = os.getenv('PLAIN_HTTP') == '1' or os.getenv('CADDYFILE') == 'Caddyfile.http'
 app.config['SESSION_COOKIE_SECURE'] = not PLAIN_HTTP and (
     IN_CONTAINER or os.getenv('FLASK_ENV') != 'development')
 CORS(app, supports_credentials=True, origins=[

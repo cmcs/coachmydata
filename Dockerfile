@@ -34,6 +34,7 @@ RUN pip install --no-cache-dir -r backend/requirements.txt
 # Application code
 COPY backend/ ./backend/
 COPY garmin-givemydata/ ./garmin-givemydata/
+COPY LICENSE THIRD_PARTY_NOTICES.md ./
 
 # Built frontend (from stage 1)
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
@@ -50,6 +51,9 @@ RUN useradd --create-home --uid 1000 --user-group app \
     && chown app:app /app/data /app/garmin-givemydata/downloaded_files /app/backend/downloaded_files \
     && chown -R app:app "$(python -c 'import os, seleniumbase; print(os.path.dirname(seleniumbase.__file__))')/drivers"
 ENV PYTHONUNBUFFERED=1
+
+LABEL org.opencontainers.image.source=https://github.com/cmcs/coachmydata \
+      org.opencontainers.image.licenses=AGPL-3.0-or-later
 
 EXPOSE 5001
 RUN chmod +x /app/backend/start.sh

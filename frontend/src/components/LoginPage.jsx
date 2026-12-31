@@ -20,7 +20,7 @@ function PasswordForm({ status, plainHttp, onLoggedIn }) {
       await (choosing ? api.setPassword(password, email) : api.passwordSignIn(password));
       await onLoggedIn?.();
       // Signed in, this form is gone. Still here: the browser refused the cookie
-      setError("The browser didn't keep the login. Over plain http:// the server needs CADDYFILE=Caddyfile.http.");
+      setError("The browser didn't keep the login. Over plain http:// the server needs PLAIN_HTTP=1.");
     } catch (err) {
       setError(err.message);
     }
