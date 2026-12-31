@@ -73,14 +73,35 @@ browser on any device on your network.
 - A Claude API key from <https://console.anthropic.com/> (paid by use; see
   [What it costs](#what-it-costs)). You can add it later: syncing works without one
 
-**1. Download one file** into a folder of its own:
+**1. Make a folder**, and save this in it as `docker-compose.yml`:
+
+```yaml
+services:
+  app:
+    image: ghcr.io/cmcs/coachmydata:latest
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./data:/app/data      # everything the app stores
+    environment:
+      - PLAIN_HTTP=1          # sign in without HTTPS: home network only
+    restart: unless-stopped
+    init: true
+    mem_limit: 2g
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+```
+
+Or download it, with comments ([compose.quickstart.yml](compose.quickstart.yml)):
 
 ```bash
-mkdir coachmydata && cd coachmydata
 curl -o docker-compose.yml https://raw.githubusercontent.com/cmcs/coachmydata/main/compose.quickstart.yml
 ```
 
-**2. Start it**:
+**2. Start it**, in that folder:
 
 ```bash
 docker compose up -d
@@ -94,8 +115,8 @@ docker compose up -d
   90 days, which can take 5-10 minutes.
 
 Then set a goal and ask the coach for a plan. For older history (up to 3 years,
-which takes much longer), use **Full sync**, in the menu at
-the top of the page.
+which takes much longer), use **Full sync**, in the menu at the top of
+the page.
 
 Garmin syncs have been run for real on both kinds of machine: Intel/AMD, and ARM (a
 Raspberry Pi with 8 GB of memory, where the first sync took under 4 minutes).
