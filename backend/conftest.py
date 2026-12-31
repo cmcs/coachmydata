@@ -2,13 +2,14 @@ import os
 
 import pytest
 
-# Tests run without a .env (a fresh clone, CI): give crypto.py a throwaway key
-# before any test module imports it. A real key from the environment wins.
+# Tests run without a .env (a fresh clone, CI): give crypto.py and app.py
+# throwaway keys before any test module imports them, or they'd make and save real ones
+# in data/ (server_keys.py). A real key from the environment wins.
 if not os.getenv('ENCRYPTION_KEY'):
     from cryptography.fernet import Fernet
     os.environ['ENCRYPTION_KEY'] = Fernet.generate_key().decode()
 
-if not os.getenv('FLASK_SECRET_KEY'):  # app.py won't start without one
+if not os.getenv('FLASK_SECRET_KEY'):
     os.environ['FLASK_SECRET_KEY'] = 'only-for-tests'
 
 
