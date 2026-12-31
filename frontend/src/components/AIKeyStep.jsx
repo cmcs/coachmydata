@@ -53,7 +53,7 @@ function AIKeyStep({ onDone, plainHttp }) {
                           onChange={v => setValues(old => ({ ...old, [name]: v }))} />
             ))}
             <button type="submit" className="btn-primary" disabled={saving || !fields || !values[fields[0]]?.trim()}>
-              {saving ? 'Saving…' : 'Save and continue'}
+              {saving ? 'Checking…' : 'Save and continue'}
             </button>
             <button type="button" className="setup-skip" onClick={onDone} disabled={saving}>
               Skip for now

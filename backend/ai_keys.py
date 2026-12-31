@@ -63,6 +63,34 @@ def _known(name):
         raise AIKeyError('Unknown AI provider', 404)
 
 
+CHECK_TIMEOUT = 10  # seconds
+
+
+def _list_a_model(name, key):
+    """The cheapest call that needs a valid key: it runs no model"""
+    if name == 'claude':
+        import anthropic
+        anthropic.Anthropic(api_key=key, timeout=CHECK_TIMEOUT, max_retries=0).models.list(limit=1)
+    else:
+        from google import genai
+        from google.genai import types
+        client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=CHECK_TIMEOUT * 1000))
+        client.models.list(config={'page_size': 1})
+
+
+def _refused(name, key):
+    """Whether the provider says the key is wrong. Not reaching it says nothing
+    about the key; nor does a good answer say the account has credit"""
+    from ai_setup import BAD_CLAUDE_KEY, BAD_GEMINI_KEY, explain
+    try:
+        _list_a_model(name, key)
+    except Exception as e:
+        if explain(e) in (BAD_CLAUDE_KEY, BAD_GEMINI_KEY):
+            return True
+        print(f"[ai] couldn't check the {name} key, saving it anyway: {type(e).__name__}", file=sys.stderr)
+    return False
+
+
 def save(db, name, key):
     from crypto import encrypt_password
     _known(name)
@@ -75,6 +103,8 @@ def save(db, name, key):
     # It's sent in a request header, which can't hold anything else
     if not (key.isascii() and key.isprintable()) or ' ' in key:
         raise AIKeyError("That doesn't look like an API key: it has spaces or unusual characters in it")
+    if _refused(name, key):
+        raise AIKeyError(f"{name.capitalize()} didn't accept this key. Check that you copied all of it")
     db.merge(AIKey(name=name, key_encrypted=encrypt_password(key)))
     db.commit()
 

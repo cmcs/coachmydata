@@ -1,6 +1,9 @@
 """AI keys entered in the app: admins only, kept encrypted, never sent back, and
 the environment's key wins (ai_keys.py and /api/admin/ai-keys)"""
+import anthropic
+import httpx
 import pytest
+from google.genai import errors as genai_errors
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
@@ -34,6 +37,7 @@ def client(db, monkeypatch):
     monkeypatch.setattr(app_module, 'ensure_db', lambda: None)
     who = {'id': 'admin'}
     monkeypatch.setattr(app_module, 'get_current_user', lambda: who['id'] and db.get(User, who['id']))
+    monkeypatch.setattr(ai_keys, '_list_a_model', lambda name, key: None)  # no network
     c = app_module.app.test_client()
     c.sign_in = lambda uid: who.update(id=uid)
     return c
@@ -93,6 +97,36 @@ def test_admins_only(client):
 def test_bad_keys_are_refused(client, db, name, key, status):
     assert _save(client, name, key).status_code == status
     assert db.query(AIKey).count() == 0
+
+
+def _claude_error(status):
+    response = httpx.Response(status, request=httpx.Request('GET', 'https://api.anthropic.com/v1/models'),
+                              json={'type': 'error', 'error': {'type': 'x', 'message': 'no'}})
+    return anthropic.Anthropic(api_key='x')._make_status_error_from_response(response)
+
+
+@pytest.mark.parametrize('name, error, saved', [
+    ('claude', _claude_error(401), False),
+    ('gemini', genai_errors.ClientError(400, {'error': {'message': 'API key not valid.'}}), False),
+    # These don't say the key is wrong
+    ('claude', _claude_error(529), True),
+    ('claude', httpx.ConnectError('offline'), True),
+    ('gemini', genai_errors.ClientError(429, {'error': {'message': 'quota'}}), True)])
+def test_only_a_key_the_provider_refuses_isnt_saved(client, db, monkeypatch, name, error, saved):
+    def fail(*args):
+        raise error
+    monkeypatch.setattr(ai_keys, '_list_a_model', fail)
+    r = _save(client, name)
+    assert r.status_code == (200 if saved else 400)
+    assert saved or "didn't accept this key" in r.get_json()['error']
+    assert db.query(AIKey).count() == saved
+
+
+def test_a_refused_key_leaves_the_old_one(client, monkeypatch):
+    _save(client)
+    monkeypatch.setattr(ai_keys, '_refused', lambda name, key: True)
+    assert _save(client, key='sk-wrong').status_code == 400
+    assert ai_keys.get('claude') == KEY
 
 
 def test_a_key_saved_under_another_encryption_key_counts_as_missing(client, db):

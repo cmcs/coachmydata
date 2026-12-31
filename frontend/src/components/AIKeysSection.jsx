@@ -57,7 +57,7 @@ function KeyRow({ name, source, onChanged }) {
               Cancel
             </button>
             <button type="submit" className="btn-primary" disabled={busy || !value.trim()}>
-              {busy ? 'Saving…' : 'Save'}
+              {busy ? 'Checking…' : 'Save'}
             </button>
           </div>
         </form>
