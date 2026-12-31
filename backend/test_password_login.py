@@ -179,15 +179,16 @@ def test_dev_login_keeps_its_own_sign_in(client, module, monkeypatch):
     assert client.post('/api/auth/password/setup', json=SETUP).status_code == 404
 
 
-@pytest.mark.parametrize('caddyfile, secure', [(None, True), ('Caddyfile', True),
-                                               ('Caddyfile.route53', True), ('Caddyfile.http', False)])
-def test_cookies_need_https_unless_the_http_caddyfile_is_chosen(caddyfile, secure, tmp_path):
+@pytest.mark.parametrize('settings, secure', [
+    ({}, True), ({'CADDYFILE': 'Caddyfile'}, True), ({'CADDYFILE': 'Caddyfile.route53'}, True),
+    ({'CADDYFILE': 'Caddyfile.http'}, False), ({'PLAIN_HTTP': '1'}, False), ({'PLAIN_HTTP': '0'}, True)])
+def test_cookies_need_https_unless_plain_http_is_chosen(settings, secure, tmp_path):
     """In a fresh process, since app.py reads it at import"""
     import os
     import subprocess
     import sys
     env = {**os.environ, 'DATA_DIR': str(tmp_path), 'DATABASE_URL': f'sqlite:///{tmp_path}/app.db',
-           'FLASK_ENV': '', 'CADDYFILE': caddyfile or ''}
+           'FLASK_ENV': '', 'CADDYFILE': '', 'PLAIN_HTTP': '', **settings}
     out = subprocess.run([sys.executable, '-c',
                           "import app; print(app.app.config['SESSION_COOKIE_SECURE'])"],
                          env=env, capture_output=True, text=True, cwd=paths.PROJECT_ROOT / 'backend')

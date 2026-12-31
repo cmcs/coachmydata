@@ -134,6 +134,10 @@ Settings → Shoes picks a Speed (`intervals`, `tempo`), Long run (`long`) and G
 
 `plan_generator.py`: system prompt tells the AI to call 6 tools (athlete_profile, garmin_week_summary x4, garmin_records, garmin_activities, garmin_race_predictions, recent_load), then return a JSON training plan. The AI reasons about the data to set paces, volumes, and periodization.
 
+## Published Image
+
+`ghcr.io/cmcs/coachmydata` (Intel/AMD and ARM) is built by `.github/workflows/release.yml` when a version tag is pushed: `v0.8.0` publishes `0.8.0` and `latest`, `v0.8.0-rc.1` only itself. Only a release rebuilds it. CI must pass first, then each image is checked with `scripts/check-image.sh` (start with no settings, password, restart, the sync's browser opening a page; no Garmin sign-in); a pull request touching the image's files runs the same without publishing. `compose.quickstart.yml` is what newcomers download: the app alone on port 5001, with `PLAIN_HTTP=1` (logins without HTTPS, like `CADDYFILE=Caddyfile.http`). Production doesn't use it: `deploy-prod.sh` builds on the NAS (31 Dec 2026).
+
 ## Env Files
 
 Every setting is optional. `ENCRYPTION_KEY` and `FLASK_SECRET_KEY` come from the environment, else `<DATA_DIR>/keys/`, where the app makes and saves them on first start (`server_keys.py`); it refuses to make an `ENCRYPTION_KEY` when app.db already holds Garmin passwords. The browser-protection headers are sent by the app (`protect_browser` in `app.py`), not Caddy, which adds only `Strict-Transport-Security` (31 Dec 2026).

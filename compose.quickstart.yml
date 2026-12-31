@@ -1,0 +1,28 @@
+# CoachMyData on your home network, from the ready-made image. Save this file as
+# docker-compose.yml in a folder of its own, then run:
+#
+#   docker compose up -d
+#
+# and open http://<this computer's address>:5001. Everything the app keeps is in
+# ./data, next to this file.
+services:
+  app:
+    image: ghcr.io/cmcs/coachmydata:latest
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./data:/app/data
+    environment:
+      # Lets you sign in without HTTPS. For a home network only: never open this
+      # port to the internet. For HTTPS see docs/https.md in the repository
+      - PLAIN_HTTP=1
+    restart: unless-stopped
+    # Cleans up after the browser that syncs Garmin, and keeps a runaway one from
+    # taking the whole computer's memory
+    init: true
+    mem_limit: 2g
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"

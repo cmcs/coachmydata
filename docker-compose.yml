@@ -6,6 +6,8 @@ x-logging: &logging
 
 services:
   app:
+    # The published image, or with --build, one made from this checkout
+    image: ghcr.io/cmcs/coachmydata:latest
     build: .
     expose:
       - "5001"
