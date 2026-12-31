@@ -9,7 +9,7 @@ ENV VITE_API_URL=
 RUN npm run build
 
 # ── Stage 2: Runtime ────────────────────────────────────────────
-FROM python:3.12-slim
+FROM python:3.14-slim
 
 # Chrome + Xvfb for headless Garmin sync. `systemd-` keeps systemd out: nothing
 # here needs it, and its postinst (sysusers) fails under QNAP's kernel.
