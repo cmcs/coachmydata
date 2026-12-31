@@ -4,9 +4,45 @@ Thanks for wanting to help. Bug reports, ideas and pull requests are all welcome
 
 ## Getting set up
 
-Follow the README's [Quick start](README.md#quick-start): Python 3.14, Node 22.12+,
-Chrome or Chromium, the submodule, `.env` and `.env.dev`, then `./start`. You
-need a Garmin account for real data; most of the code can be worked on with the
+This runs the app from the code, with a dev login instead of a password or Google.
+
+**You need** Python 3.14, Node.js (22.12 or later), and Google Chrome or Chromium:
+the Garmin sync drives a browser to sign in to Garmin Connect. For the coach, a
+Claude API key.
+
+**1. Get the code**, with garmin-givemydata (a git submodule):
+
+```bash
+git clone --recurse-submodules https://github.com/cmcs/coachmydata.git
+cd coachmydata
+```
+
+**2. Install**:
+
+```bash
+cd backend && python3.14 -m venv venv && ./venv/bin/pip install -r requirements.txt && cd ..
+cd frontend && npm install && cd ..
+```
+
+**3. Settings**: copy the two templates, then fill in the Claude key in `.env`:
+
+```bash
+cp .env.example .env
+cp .env.dev.example .env.dev
+```
+
+**4. Start it**:
+
+```bash
+./start       # backend on localhost:5001, app on http://localhost:5173
+```
+
+Open <http://localhost:5173> and choose **Sign in as dev**. Port 5001 is also the
+Quick start's: stop that first if it's running on the same computer.
+
+Dev data lives in `data-dev/`; delete it to start again.
+
+You need a Garmin account for real data. Most of the code can be worked on with the
 tests alone, or with the made-up demo athlete: `backend/venv/bin/python
 scripts/make_demo_data.py` writes `data-demo/`, and its docstring shows how to run
 the app on it.
@@ -53,6 +89,16 @@ tables) belong upstream in
 `app.db` is migrated with Alembic (`backend/alembic/`). Add a migration for any
 model change (`./venv/bin/alembic revision -m "..."` in `backend/`). `./start`
 and the Docker container apply pending migrations before the app starts.
+
+## The container image
+
+A version tag publishes it (`.github/workflows/release.yml`). A pull request that
+changes how it's made builds it on Intel and ARM and checks it without publishing.
+With Docker, you can run the same check:
+
+```bash
+docker build -t coachmydata:test . && scripts/check-image.sh coachmydata:test
+```
 
 ## Licence
 
