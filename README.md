@@ -17,15 +17,6 @@ from OpenFreeMap.
 
 *Screenshots use a made-up demo athlete (`scripts/make_demo_data.py`).*
 
-## Built on garmin-givemydata
-
-This app wouldn't exist without
-[garmin-givemydata](https://github.com/nrvim/garmin-givemydata) by Alex
-([@nrvim](https://github.com/nrvim)): *"It's YOUR data. Take it back."* It does
-the hard part, getting everything out of Garmin Connect and into a local SQLite
-database, and CoachMyData is built on top of it. If you find this useful, go and
-star that project too.
-
 ## What it does
 
 **Coaching**
@@ -55,6 +46,9 @@ star that project too.
   distance.
 - **Rowing as a primary sport**: erg and on-water sessions with stroke rate,
   strokes and on-water /500 m splits, and a rowing coach instead of a running one.
+- **Nutrition**: log food from a photo, a label or a description, or from your own
+  ingredients and meals. See intake against what Garmin says you burned, and your
+  weight trend. The coach can set targets with you, within built-in safety limits.
 - Walks and hikes count as load on the legs, judged by distance on foot.
 
 **Platform**
@@ -102,9 +96,8 @@ docker compose up -d
 Then set a goal and ask the coach for a plan. For older history (up to 3 years,
 which takes much longer), use **Full sync** from the Sync menu.
 
-The project's own server syncs Garmin on Intel/AMD, with an image built the same way.
-On ARM (a Raspberry Pi, a newer Mac) the image starts and its browser runs, but a
-real sync hasn't been tried yet.
+Garmin syncs have been run for real on both kinds of machine: Intel/AMD, and ARM (a
+Raspberry Pi with 8 GB of memory, where the first sync took under 4 minutes).
 
 **This is basic protection, for one athlete on a home network.** Without HTTPS,
 others on the network could read what you send, passwords and keys included.
@@ -166,6 +159,13 @@ summaries, recent load, activities, records, race predictions, rowing sessions,
 strength history, volume history, raw SQL, and the plan-editing tools. It
 decides what to look at. Tool definitions are in `backend/mcp_tools.py`, handlers
 in `backend/mcp_handler.py`. See `CLAUDE.md` for the full list and design rules.
+
+**Getting the data from Garmin**: Garmin's official API is for businesses, so the app
+uses [garmin-givemydata](https://github.com/nrvim/garmin-givemydata), an open-source
+tool by Alex ([@nrvim](https://github.com/nrvim)). It signs in to Garmin Connect as you
+and downloads your data into `garmin.db`. CoachMyData does the rest: the coach and its
+tools, training plans and how they adapt, matching runs to the plan, feedback, strength,
+rowing, nutrition, weather and terrain, and the app itself.
 
 ## Project structure
 
@@ -260,8 +260,7 @@ Garmin password can't be read.
 ## License
 
 [GNU Affero General Public License v3.0 or later](LICENSE), the same licence as
-garmin-givemydata, which CoachMyData bundles and builds on. You can use, change
-and share it freely; if you share a changed version, or run one as a service for
+garmin-givemydata, which CoachMyData bundles. You can use, change and share it freely; if you share a changed version, or run one as a service for
 other people, you must make its source available under the same licence.
 
     CoachMyData: an AI coach for your own Garmin data
