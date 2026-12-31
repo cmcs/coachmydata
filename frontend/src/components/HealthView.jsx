@@ -430,6 +430,10 @@ function HealthView({ todays_health, onOpenChat }) {
   const allNights = trends?.nights || [];
   const [, spanDays, spanText, spanAdj] = TREND_SPANS.find(([label]) => label === trendSpan);
   const nights = allNights.slice(-spanDays);
+  // A first sync fetches 90 days: when most of the span is empty before the
+  // first reading, say where the rest comes from
+  const firstNight = nights.findIndex(n => n.hrv != null || n.sleep_hr != null || n.sleep_score != null || n.acute_load != null);
+  const mostlyEmpty = firstNight > nights.length / 2;
   // Over a 7-day span the span average is the last 7 nights again, so it's left out
   const showSpanAvg = spanDays > 7;
   // The 7 nights up to the latest reading, so a few unsynced days don't empty it
@@ -471,6 +475,12 @@ function HealthView({ todays_health, onOpenChat }) {
       <div className="health-trend-bar">
         <SpanPicker spans={TREND_SPANS} value={trendSpan} onChange={chooseTrendSpan} label="Span of the nightly charts" />
       </div>
+      {mostlyEmpty && (
+        <p className="health-data-start">
+          Your data here starts on {longDate(nights[firstNight].date)}. <strong>Full sync</strong>, in the menu at the
+          top of the page, fetches the last 3 years from Garmin.
+        </p>
+      )}
       <div className="health-charts">
         {card(`HRV, last ${spanText}`,
           <>
