@@ -55,9 +55,9 @@ curl -sf -b jar "$URL/api/setup/status" | grep -q '"needs_ai_key": *true' || fai
 echo "==> The app doesn't run as root, and the licences are there"
 in_app sh -c 'test -s /app/LICENSE && test -s /app/THIRD_PARTY_NOTICES.md && test -s /app/garmin-givemydata/LICENSE' \
   || fail "a licence file is missing"
-docker compose exec -T app sh -c 'for p in /proc/[0-9]*; do
-    tr "\0" " " < $p/cmdline | grep -q "gunicorn --workers" && stat -c %U $p; done | sort -u' > owners
-grep -qx app owners && ! grep -qx root owners || fail "gunicorn runs as: $(cat owners)"
+owners="$(docker compose exec -T app sh -c \
+  'for p in /proc/[0-9]*; do grep -qx gunicorn $p/comm && stat -c %U $p; done | sort -u')"
+[ "$owners" = app ] || fail "gunicorn runs as: ${owners:-nobody}"
 
 echo "==> The Garmin sync's browser starts and runs a page"
 in_app sh -c 'cd /app/garmin-givemydata && timeout 90 python -' <<'PY' || fail "the browser didn't start"
