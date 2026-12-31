@@ -138,3 +138,55 @@ def test_the_garmin_login_goes_to_the_sync_without_a_file(tmp_path, monkeypatch)
         pass
     assert (seen['GARMIN_EMAIL'], seen['GARMIN_PASSWORD']) == ('me@example.com', 's3cret #=')
     assert seen['files'] == [] and 's3cret' not in ' '.join(seen['cmd'])
+
+
+@pytest.mark.parametrize('tables, options, days, limit', [
+    (None, {}, '90', 1800),
+    ('CREATE TABLE daily_summary (d)', {}, '90', 1800),
+    ('CREATE TABLE daily_summary (d); INSERT INTO daily_summary VALUES (1)', {}, None, 300),
+    (None, {'full': True}, '1095', 1800),
+    (None, {'days': 7}, '7', 300),
+])
+def test_with_nothing_saved_a_sync_goes_as_far_back_as_the_first(tmp_path, monkeypatch, tables, options, days, limit):
+    import sqlite3
+    from types import SimpleNamespace
+
+    import database
+    import garmin_sync
+    from crypto import encrypt_password
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from models import Base, UserSettings
+
+    engine = create_engine('sqlite:///:memory:', connect_args={'check_same_thread': False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    monkeypatch.setattr(database, 'SessionLocal', sessionmaker(bind=engine))
+    monkeypatch.setenv('DATA_DIR', str(tmp_path / 'data #1'))  # a path a URI must escape
+    with sessionmaker(bind=engine)() as db:
+        db.add(UserSettings(user_id='u1', garmin_email='a@example.com', garmin_data_dir='x',
+                            garmin_password_encrypted=encrypt_password('pw')))
+        db.commit()
+    sync = GarminSync(SimpleNamespace(id='u1', email='a@example.com'), None, None)
+    if tables:
+        sync.data_dir.mkdir(parents=True)
+        conn = sqlite3.connect(sync.data_dir / 'garmin.db')
+        conn.executescript(tables)
+        conn.close()
+
+    seen = {}
+    popen = subprocess.Popen
+
+    def start(cmd, **kwargs):
+        seen['days'] = cmd[cmd.index('--days') + 1] if '--days' in cmd else None
+        return popen(['true'], start_new_session=True, stdout=subprocess.PIPE, text=True)
+
+    def limit_for(full, first):
+        seen['limit'] = real_limit(full, first)
+        raise OSError('stop here')
+    real_limit = garmin_sync.max_runtime
+    monkeypatch.setattr(garmin_sync.subprocess, 'Popen', start)
+    monkeypatch.setattr(garmin_sync, 'max_runtime', limit_for)
+    with pytest.raises(OSError):
+        sync.sync(**options)
+    assert seen == {'days': days, 'limit': limit}

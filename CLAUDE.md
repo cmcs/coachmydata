@@ -51,7 +51,7 @@ Settings → Users (`UsersSection.jsx`, shown when `is_admin`; `admin_users.py` 
 
 ## First Sync
 
-After Garmin is connected, `App.jsx` shows `SyncingScreen` until the first sync is done, or until the athlete opens the app early once something is saved (`has_data`: a row in garmin.db's `activity` or `daily_summary`; the file itself is there from the start). `/api/setup/status` `first_sync` brings it back after a reload. A failed or dead sync goes to the Dashboard, which offers a new one.
+After Garmin is connected, `App.jsx` shows `SyncingScreen` until the first sync is done, or until the athlete opens the app early once something is saved (`has_data`: a row in garmin.db's `activity` or `daily_summary`; the file itself is there from the start). `/api/setup/status` `first_sync` brings it back after a reload. A failed or dead sync goes to the Dashboard, which offers a new one. While garmin.db has no `daily_summary` rows, any sync that isn't full or given a number of days fetches 90 days with the first sync's 30-minute limit (`has_daily_data` in `garmin_sync.py`): garmin-givemydata would otherwise fetch ten years.
 
 ## Garmin Two-Step Codes
 
