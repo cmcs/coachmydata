@@ -4,6 +4,7 @@ Garmin sync service - manages garmin-givemydata syncs per user
 import subprocess
 import os
 import signal
+import sqlite3
 import sys
 import time
 import traceback
@@ -16,6 +17,27 @@ import threading
 # Jobs whose sync thread is alive in this process (the only one: start.sh), so a
 # long sync isn't taken for a dead one (sync_start.running_sync)
 ACTIVE_JOBS = set()
+
+
+# How far back the first sync goes (the same as /api/setup/configure asks for)
+FIRST_SYNC_DAYS = 90
+
+
+def has_daily_data(garmin_db):
+    """Whether a sync has saved any day yet: what garmin-givemydata goes by when
+    it isn't told how many days to fetch. With none, it fetches ten years"""
+    if not garmin_db.exists():
+        return False
+    try:
+        conn = sqlite3.connect(f'{garmin_db.as_uri()}?mode=ro', uri=True)
+        try:
+            return conn.execute('SELECT 1 FROM daily_summary LIMIT 1').fetchone() is not None
+        finally:
+            conn.close()
+    except sqlite3.OperationalError as e:
+        if 'no such table' in str(e):
+            return False
+        raise
 
 
 def max_runtime(full=False, first=False):
@@ -89,6 +111,11 @@ class GarminSync:
                 db.commit()
 
             self.setup_user_directory()
+
+            # Nothing saved yet (the first sync failed, or Garmin had no data):
+            # do what the first sync does, not ten years in a normal sync's 5 minutes
+            if not full and not days and not has_daily_data(self.data_dir.resolve() / 'garmin.db'):
+                days, first = FIRST_SYNC_DAYS, True
 
             garmin_dir = Path(__file__).parent.parent / 'garmin-givemydata'
             garmin_script = garmin_dir / 'garmin_givemydata.py'
@@ -282,7 +309,6 @@ class GarminSync:
                 # Count records (basic)
                 db_path = self.data_dir / 'garmin.db'
                 if db_path.exists():
-                    import sqlite3
                     conn = sqlite3.connect(str(db_path))
                     cursor = conn.cursor()
                     cursor.execute("SELECT COUNT(*) FROM activity")
