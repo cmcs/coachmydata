@@ -143,7 +143,7 @@ function Navigation({ activeTab, onTabChange, user, onGoalsClick, onSync, onSett
                 </button>
                 <button onClick={() => { setSyncMenuOpen(false); onSync(true); }}>
                   📦 Full sync
-                  <span className="sync-option-desc">All historic data</span>
+                  <span className="sync-option-desc">Last 3 years</span>
                 </button>
               </div>
             )}
@@ -176,7 +176,7 @@ function Navigation({ activeTab, onTabChange, user, onGoalsClick, onSync, onSett
                 <button role="menuitem" onClick={fromMenu(onSettingsClick)}>⚙️ Settings</button>
                 <button role="menuitem" onClick={fromMenu(() => onSync(true))} disabled={syncing}>
                   📦 Full sync
-                  <span className="sync-option-desc">All historic data</span>
+                  <span className="sync-option-desc">Last 3 years</span>
                 </button>
                 <button role="menuitem" onClick={handleReportClick} disabled={reportState === 'loading'}>
                   {reportState === 'loading' && '⏳ Generating...'}
