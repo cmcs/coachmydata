@@ -94,7 +94,8 @@ docker compose up -d
   90 days, which can take 5-10 minutes.
 
 Then set a goal and ask the coach for a plan. For older history (up to 3 years,
-which takes much longer), use **Full sync** from the Sync menu.
+which takes much longer), use **Full sync**, in the menu at
+the top of the page.
 
 Garmin syncs have been run for real on both kinds of machine: Intel/AMD, and ARM (a
 Raspberry Pi with 8 GB of memory, where the first sync took under 4 minutes).
