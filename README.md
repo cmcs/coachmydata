@@ -7,13 +7,17 @@ CoachMyData copies your Garmin history into a database on your own machine. A Cl
 coach reads it to write your plan, look at each run alongside the weather and the
 hills, and rework the week when you miss a session. It asks before it changes your plan.
 
-[![The runner says they're away for two days, the coach proposes a changed week, the runner agrees, the plan changes, and a workout is sent to the watch](docs/screenshots/rework-a-week.gif)](https://youtu.be/BkFQUg1KX2s)
+[![A runner sets a goal and gets a plan, the coach reworks the week when work gets in the way, and a workout is sent to the watch](docs/screenshots/promo.gif)](https://youtu.be/BkFQUg1KX2s)
 
 [▶ Watch the 45-second video, with sound](https://youtu.be/BkFQUg1KX2s)
 
 | Dashboard | An activity | The coach |
 |---|---|---|
 | [![Dashboard: today's workout and this week's plan](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) | [![A tempo run on the map, coloured by pace, with the weather](docs/screenshots/activity.png)](docs/screenshots/activity.png) | [![The coach answering a question in chat](docs/screenshots/coach-chat.png)](docs/screenshots/coach-chat.png) |
+
+Works on your phone too:
+
+<img src="docs/screenshots/mobile.png" width="720" alt="Three phone screens: today's workout, the training plan and a run on the map">
 
 *The animation and screenshots use a made-up demo athlete (`scripts/make_demo_data.py`).*
 
