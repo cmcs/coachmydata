@@ -604,6 +604,14 @@
 
 @media (max-width: 768px) {
   .activity-map-canvas { height: 260px; }
+  /* Under the map: on it, it would cover the map credit */
+  .map-legend {
+    position: static;
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 0;
+    box-shadow: none;
+  }
   .activity-stats { gap: 16px; }
   .activity-stats b { font-size: 17px; }
 }
