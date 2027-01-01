@@ -112,7 +112,7 @@ function TrainingPlanCard({ plan, onViewAll }) {
                   )}
 
                   <div className="workout-details-row">
-                    {workout.distance_km && (
+                    {workout.distance_km > 0 && (
                       <div className="workout-detail-large">
                         <span className="detail-icon">📏</span>
                         <span className="detail-label">Distance:</span>
@@ -222,7 +222,7 @@ function TrainingPlanCard({ plan, onViewAll }) {
                           {workout.skipped && <span className="skip-mini">⤼</span>}
                         </div>
                       <div className="workout-type-mini">{workout.workout_type}</div>
-                      {workout.distance_km && (
+                      {workout.distance_km > 0 && (
                         <div className="workout-distance-mini">{workout.distance_km}km</div>
                       )}
                       {workout.target_pace && workout.workout_type !== 'rest' && (

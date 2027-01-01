@@ -2,6 +2,7 @@
 Start a Garmin sync for a user, shared by the Dashboard's Sync button
 (/api/sync/trigger) and Home Assistant's hook (/api/hooks/sync).
 """
+import os
 from datetime import datetime, timedelta
 
 from sqlalchemy import or_
@@ -14,6 +15,8 @@ from models import SyncJob
 # here, is taken as dead (one from 2 Sep 2026 never finished), so it can't block
 # syncing forever. Most syncs take ~1 min; a first or full one up to 30.
 RUNNING_LIMIT = timedelta(minutes=15)
+
+DEMO_MESSAGE = "This is a demo, so there's no Garmin account to sync."
 
 
 def running_sync(db, user_id):
@@ -41,6 +44,10 @@ def start_sync(db, user, settings, days=None, full=False, force=False, automatic
     An automatic one is also skipped while Garmin wants a code: each try could
     send the athlete another, and only a sync they start can ask them for it.
     """
+    # The made-up athlete (DEMO=1, start.sh) has no Garmin account
+    if os.getenv('DEMO') == '1':
+        return {'skipped': True, 'demo': True, 'message': DEMO_MESSAGE}
+
     now = datetime.utcnow()
 
     running = running_sync(db, user.id)

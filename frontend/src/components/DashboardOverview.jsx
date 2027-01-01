@@ -215,7 +215,7 @@ function DashboardOverview({ dashboardData, activePlan, onViewFullPlan, onOpenCh
             ) : (
               // Show planned stats
               <div className="workout-stats-row">
-                {workout.distance_km && (
+                {workout.distance_km > 0 && (
                   <span className="workout-stat-item">📏 {workout.distance_km}km</span>
                 )}
                 {workout.target_pace && (

@@ -9,12 +9,16 @@ copied from a real athlete.
 
     backend/venv/bin/python scripts/make_demo_data.py          # (re)creates data-demo/
 
-There is no Garmin account behind it, so Sync fails; everything else works.
+There is no Garmin account behind it, so there's nothing to sync. The image runs
+this too, into a folder of its own, when started with DEMO=1 (backend/start.sh):
+--password also keeps a sign-in password, for the one-password sign-in.
+
 Then run the app on it (stop ./start first, or use other ports):
 
     cd backend && DATA_DIR=$PWD/../data-demo FLASK_ENV=development ALLOW_DEV_LOGIN=1 \\
       DEV_LOGIN_EMAIL=demo@example.com DEV_LOGIN_NAME="Sam (demo)" ./venv/bin/python app.py
 """
+import argparse
 import json
 import math
 import os
@@ -328,6 +332,33 @@ def _fmt_dur(s):
     return f'{s // 3600}:{s % 3600 // 60:02d}:{s % 60:02d}' if s >= 3600 else f'{s // 60}:{s % 60:02d}'
 
 
+def _usage(output_tokens, cost):
+    return {'mode': 'standard', 'usage': {'model': 'claude-sonnet-5-6', 'input_tokens': 12,
+                                          'output_tokens': output_tokens, 'cache_read_tokens': 28400,
+                                          'cache_write_tokens': 3900, 'cost_usd': cost}}
+
+
+def _rework_week(db, plan, week):
+    """The change agreed in the demo chat: away Tuesday and Wednesday, so the easy
+    run moves to Monday and the intervals are dropped. Returns km before and after"""
+    from models import TrainingWorkout
+    from plan_handler import apply_reschedule
+
+    def workouts():
+        return {w.day_of_week: w for w in
+                db.query(TrainingWorkout).filter_by(plan_id=plan.id, week_number=week)}
+
+    days = workouts()
+    before = sum(w.distance_km for w in days.values())
+    apply_reschedule(db, plan, plan.user_id, [
+        {'action': 'move', 'workout_id': days[2].id, 'week': week, 'day': 0},
+        {'action': 'move', 'workout_id': days[0].id, 'week': week, 'day': 2, 'note': 'Away for work'},
+        {'action': 'modify', 'workout_id': days[1].id, 'type': 'rest', 'description': 'Rest day',
+         'distance_km': 0, 'target_pace': '', 'note': 'Away for work'},
+    ], 'Away for work Tuesday and Wednesday')
+    return before, sum(w.distance_km for w in workouts().values())
+
+
 def make_app_db(runs, garmin_dir, rhr_by_day):
     subprocess.run([sys.executable, '-m', 'alembic', 'upgrade', 'head'], cwd=ROOT / 'backend',
                    check=True, capture_output=True)
@@ -335,7 +366,8 @@ def make_app_db(runs, garmin_dir, rhr_by_day):
     from models import (User, UserSettings, AthleteProfile, Goal, TrainingPlan, TrainingWorkout,
                         Conversation, Message, ActivityWeather, ActivityElevation, StarredActivity)
     db = SessionLocal()
-    user = User(email=EMAIL, name=NAME, last_login=datetime.utcnow())
+    # An admin, so a visitor can add their own API key and talk to the coach
+    user = User(email=EMAIL, name=NAME, is_admin=True, last_login=datetime.utcnow())
     db.add(user)
     db.flush()
     # Not a real encrypted password: the app counts the account as set up, and a
@@ -410,6 +442,9 @@ def make_app_db(runs, garmin_dir, rhr_by_day):
             elif d < TODAY:
                 w.skipped, w.skipped_reason = True, 'Late meeting at work'
             db.add(w)
+    db.flush()
+    next_week = (TODAY - PLAN_START).days // 7 + 2
+    planned_km, changed_km = _rework_week(db, plan, next_week)
 
     for r in runs:
         start = r['start']
@@ -439,7 +474,7 @@ def make_app_db(runs, garmin_dir, rhr_by_day):
     last_tempo = [r for r in runs if r['kind'] == 'tempo'][-1]
     conv = Conversation(user_id=user.id, title='Tempo and race pace',
                         started_at=datetime.utcnow() - timedelta(minutes=20),
-                        last_message_at=datetime.utcnow() - timedelta(minutes=18))
+                        last_message_at=datetime.utcnow() - timedelta(minutes=11))
     db.add(conv)
     db.flush()
     # Every figure in the reply comes from the demo data above
@@ -459,7 +494,8 @@ def make_app_db(runs, garmin_dir, rhr_by_day):
     db.add(Message(
         conversation_id=conv.id, user_id=user.id, role='assistant',
         timestamp=datetime.utcnow() - timedelta(minutes=18),
-        content=(f"Thursday went well. Your {len(tempo_splits)} threshold kilometres averaged **{pace}**, "
+        content=("*An example chat, written for this demo.*\n\n"
+                 f"Thursday went well. Your {len(tempo_splits)} threshold kilometres averaged **{pace}**, "
                  f"inside the 4:50-5:00 target, with your heart rate around {tempo_hr} and no drift upwards "
                  "at the end. That's a controlled effort, not a forced one.\n\n"
                  "On 1:45 (4:58/km):\n"
@@ -472,14 +508,46 @@ def make_app_db(runs, garmin_dir, rhr_by_day):
                  f"So yes, on track. This week {'steps back up' if cut_back else 'builds a little more'}"
                  " in volume: keep the easy days "
                  f"genuinely easy (5:50/km or slower) so you arrive at Sunday's {sunday_km} km fresh."),
-        meta={'mode': 'standard', 'usage': {'model': 'claude-sonnet-5-5', 'input_tokens': 12,
-                                            'output_tokens': 610, 'cache_read_tokens': 28400,
-                                            'cache_write_tokens': 3900, 'cost_usd': 0.0204}}))
+        meta=_usage(610, 0.0204)))
+
+    wk = {wd: round(km * _week_km(next_week), 1) for wd, _, km in WEEK}
+    for minutes, role, content, meta in [
+        (14, 'user', "I'm away for work next Tuesday and Wednesday and won't be able to run. Can you sort the week out?",
+         None),
+        (13, 'assistant',
+         "Yes. Here's what I'd do with next week:\n\n"
+         "| Day | Now | Proposed |\n|---|---|---|\n"
+         f"| Mon | Rest | **Easy {wk[2]} km** |\n"
+         f"| Tue | Intervals {wk[1]} km | **Away** |\n"
+         f"| Wed | Easy {wk[2]} km | **Away** |\n"
+         f"| Thu | Tempo {wk[3]} km | Tempo {wk[3]} km |\n"
+         "| Fri | Rest | Rest |\n"
+         f"| Sat | Easy {wk[5]} km | Easy {wk[5]} km |\n"
+         f"| Sun | Long {wk[6]} km | Long {wk[6]} km |\n"
+         f"| **Total** | **{planned_km:.1f} km** | **{changed_km:.1f} km** |\n\n"
+         "I'd drop the intervals rather than move them. Squeezed in after the trip they'd sit next to Thursday's "
+         "tempo or Sunday's long run, and for a half marathon those two matter more. One lighter week won't "
+         "cost you anything.\n\nShall I make the change?", _usage(540, 0.0187)),
+        (12, 'user', 'Yes please', None),
+        (11, 'assistant',
+         f"Done. Monday is now an easy {wk[2]} km, Tuesday and Wednesday are clear, and the rest of the week stays as "
+         "it was. Keep Monday gentle, as it's the day after your long run. Have a good trip.", _usage(160, 0.0092)),
+    ]:
+        db.add(Message(conversation_id=conv.id, user_id=user.id, role=role, content=content, meta=meta,
+                       timestamp=datetime.utcnow() - timedelta(minutes=minutes)))
     db.commit()
     db.close()
 
 
 def main():
+    global OUT
+    parser = argparse.ArgumentParser(description='Make a made-up demo athlete')
+    parser.add_argument('--out', type=Path, default=OUT, help='folder to (re)create (default: data-demo)')
+    parser.add_argument('--password', help='also set this as the sign-in password')
+    args = parser.parse_args()
+    OUT = args.out.resolve()
+    if OUT.exists() and any(OUT.iterdir()) and not (OUT / 'garmin' / EMAIL).exists():
+        parser.error(f"{OUT} isn't a demo folder, so it won't be replaced")
     if OUT.exists():
         shutil.rmtree(OUT)
     garmin_dir = OUT / 'garmin' / EMAIL
@@ -490,6 +558,10 @@ def main():
     rhr = [r for (r,) in g.execute('SELECT resting_hr FROM heart_rate ORDER BY calendar_date')]
     g.close()
     make_app_db(runs, garmin_dir, rhr)
+    if args.password:
+        from password_login import password_file
+        from werkzeug.security import generate_password_hash
+        password_file().write_text(generate_password_hash(args.password))
     km = sum(r['km'] for r in runs)
     print(f'{OUT}: {len(runs)} runs, {km:.0f} km, plan week {(TODAY - PLAN_START).days // 7 + 1} of 16')
 
