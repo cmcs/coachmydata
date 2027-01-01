@@ -46,6 +46,7 @@ You need a Garmin account for real data. Most of the code can be worked on with 
 tests alone, or with the made-up demo athlete: `backend/venv/bin/python
 scripts/make_demo_data.py` writes `data-demo/`, and its docstring shows how to run
 the app on it.
+The image shows the same athlete when started with `DEMO=1` (`backend/start.sh`).
 
 ## Before you open a pull request
 

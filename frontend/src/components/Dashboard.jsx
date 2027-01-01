@@ -158,7 +158,15 @@ function Dashboard({ user, onLogout }) {
     });
 
     try {
-      await api.triggerSync(full ? { full: true } : {});
+      const started = await api.triggerSync(full ? { full: true } : {});
+      if (started.demo) {
+        setSyncStatus({ status: 'demo', progress: 0, message: started.message });
+        setTimeout(() => {
+          setSyncStatus(null);
+          setSyncing(false);
+        }, 5000);
+        return;
+      }
       setSyncStatus({
         status: 'running',
         progress: 5,

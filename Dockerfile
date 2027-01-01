@@ -34,6 +34,8 @@ RUN pip install --no-cache-dir -r backend/requirements.txt
 # Application code
 COPY backend/ ./backend/
 COPY garmin-givemydata/ ./garmin-givemydata/
+# The made-up athlete shown with DEMO=1 (start.sh)
+COPY scripts/make_demo_data.py ./scripts/
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
 
 # Built frontend (from stage 1)

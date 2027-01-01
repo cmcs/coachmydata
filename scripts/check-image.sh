@@ -21,6 +21,7 @@ finish() {
   # The data belongs to the container's user, so it's emptied from inside
   docker compose exec -T app sh -c 'rm -rf /app/data/*' >/dev/null 2>&1 || true
   docker compose down -t 5 >/dev/null 2>&1 || true
+  docker rm -f coachmydata-check-demo >/dev/null 2>&1 || true
   rm -rf "$WORK" 2>/dev/null || true
   exit "$status"
 }
@@ -78,4 +79,15 @@ try:
 finally:
     client.close()
 PY
+echo "==> The demo: sign in, and there's a plan to look at"
+docker compose down -t 5
+docker run -d --name coachmydata-check-demo -p 127.0.0.1:5001:5001 -e DEMO=1 "$IMAGE" >/dev/null
+( wait_up ) || { docker logs --tail 60 coachmydata-check-demo; exit 1; }
+curl -sf -c demo-jar -H 'Content-Type: application/json' -d '{"password":"demo"}' "$URL/api/auth/password" >/dev/null \
+  || fail "couldn't sign in to the demo"
+curl -sf -b demo-jar "$URL/api/goals" | grep -q '"active_plan": *"' || fail "the demo has no plan"
+curl -sf -b demo-jar -X POST -H 'Content-Type: application/json' -d '{}' "$URL/api/sync/trigger" \
+  | grep -q '"demo": *true' || fail "the demo tried to sync"
+[ -z "$(docker exec coachmydata-check-demo ls -A /app/data)" ] || fail "the demo wrote to /app/data"
+
 echo "==> All good: $IMAGE ($(docker image inspect -f '{{.Architecture}}' "$IMAGE"))"

@@ -15,6 +15,7 @@ on:
       - backend/start.sh
       - backend/requirements.txt
       - scripts/check-image.sh
+      - scripts/make_demo_data.py
       - .github/workflows/release.yml
 
 permissions:

@@ -132,3 +132,10 @@ def test_cooldown_after_a_recent_success(db_session, started):
 
     assert sync_start.start_sync(db_session, _FakeUser('u1'), settings=None)['skipped'] is True
     assert sync_start.start_sync(db_session, _FakeUser('u1'), settings=None, force=True)['success'] is True
+
+
+def test_the_demo_has_nothing_to_sync(db_session, started, monkeypatch):
+    monkeypatch.setenv('DEMO', '1')
+    result = sync_start.start_sync(db_session, _FakeUser('u1'), None)
+    assert result == {'skipped': True, 'demo': True, 'message': sync_start.DEMO_MESSAGE}
+    assert started == [] and db_session.query(SyncJob).count() == 0
