@@ -422,15 +422,15 @@ def make_app_db(runs, garmin_dir, rhr_by_day):
                                        description='Rest day', distance_km=0, target_pace=''))
                 continue
             kind, km = days[wd]
-            if week >= 15:
-                km *= 0.7 if week == 15 else 0.5
-            if d == RACE_DAY:
-                kind, km = 'long', 21.1
+            km = round(km * _week_km(week) * (0.7 if week >= 15 else 1), 1)     # two-week taper
             desc, pace = descriptions[kind]
+            if kind == 'intervals':     # fewer reps in the shorter weeks, so they fit the distance
+                reps = 3 if week == 16 else 4 if week % 4 == 0 else 6
+                desc = desc.replace('6 ×', f'{reps} ×')
             if d == RACE_DAY:
-                desc, pace = 'Race day: Spring Half Marathon', '4:58/km'
+                kind, km, desc, pace = 'long', 21.1, 'Race day: Spring Half Marathon', '4:58/km'
             w = TrainingWorkout(plan_id=plan.id, week_number=week, day_of_week=wd, workout_type=kind,
-                                description=desc, distance_km=round(km * _week_km(week), 1), target_pace=pace)
+                                description=desc, distance_km=km, target_pace=pace)
             run = by_date.get(d)
             if run:
                 w.completed, w.completed_at = True, run['start'] + timedelta(seconds=run['duration'])
