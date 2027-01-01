@@ -1,21 +1,58 @@
 # CoachMyData
 
-An AI running (and rowing) coach built on your own Garmin data. It syncs
-everything from Garmin Connect into a per-athlete SQLite database, and a Claude
-coach reads that data through tools to plan training, adapt the plan as life
-happens, and answer questions in chat.
+**The AI running coach you host yourself. Connect your Garmin, keep your data at home,
+and get a training plan that changes when your week does.**
 
-Self-hosted: you run it yourself, on your own machine or server, with your own
-Claude API key. Your Garmin data is stored in databases on that machine. The coach
-sends the parts it needs to the model provider you choose (Claude by default), and
-the app sends run coordinates to Open-Meteo for weather and elevation; maps load
-from OpenFreeMap.
+CoachMyData copies your Garmin history into a database on your own machine. A Claude
+coach reads it to write your plan, look at each run alongside the weather and the
+hills, and rework the week when you miss a session. It asks before it changes your plan.
 
 | Dashboard | An activity | The coach |
 |---|---|---|
 | [![Dashboard: today's workout and this week's plan](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png) | [![A tempo run on the map, coloured by pace, with the weather](docs/screenshots/activity.png)](docs/screenshots/activity.png) | [![The coach answering a question in chat](docs/screenshots/coach-chat.png)](docs/screenshots/coach-chat.png) |
 
 *Screenshots use a made-up demo athlete (`scripts/make_demo_data.py`).*
+
+## Try it without a Garmin account
+
+With [Docker](https://docs.docker.com/get-started/get-docker/) running:
+
+```bash
+docker run --pull always --rm -p 127.0.0.1:5001:5001 -e DEMO=1 ghcr.io/cmcs/coachmydata
+```
+
+The first run downloads about 440 MB. Then open <http://localhost:5001> and sign in with
+the password `demo`. You'll see a made-up runner, five weeks into a half-marathon plan. To
+chat with the coach, add your own Claude API key in Settings. Stopping the demo (Ctrl+C)
+deletes everything in it.
+
+Running it on another machine? Use `-p 5001:5001` and open `http://<its address>:5001`.
+
+Ready for your own data? Go to the [Quick start](#quick-start).
+
+## Is it for you?
+
+**Yes**, if you run with a Garmin watch, have a computer or NAS that stays on, and want
+your data on it. It also coaches rowing, and plans strength sessions around the
+equipment you own.
+
+**Probably not**, if you mainly cycle, don't use Garmin, or want something you just sign
+up for.
+
+## Before you connect Garmin
+
+- **Your password** is stored encrypted on your machine and used only to sign in to
+  Garmin. The key is in the same `data` folder, so keep that folder and its backups private.
+- **It's an unofficial connection.** Garmin's official API is for businesses, so the app
+  signs in as you, using the open-source
+  [garmin-givemydata](https://github.com/nrvim/garmin-givemydata). A change at Garmin can
+  break syncing until it's fixed.
+- **What leaves your machine:** the coach sends the parts of your data it needs to the AI
+  provider you choose (Claude by default), and run coordinates go to Open-Meteo for weather
+  and elevation. Maps load from OpenFreeMap.
+- **Cost:** the app is free, and you pay the AI provider for what the coach uses. Around $5
+  a month is typical of the developer's own use, but it's up to you: chat on a free model,
+  or pay more for a stronger one when it matters. See [What it costs](#what-it-costs).
 
 ## What it does
 
