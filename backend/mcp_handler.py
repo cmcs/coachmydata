@@ -657,8 +657,9 @@ class MCPHandler:
                 activity_id = tool_input.get('activity_id')
                 focus = tool_input.get('focus', 'all')
 
-                from activity_extractor import extract_activity_data, get_coaching_context
-                from coaching_analysis_prompt import build_coaching_prompt
+                from datetime import date
+                from activity_extractor import extract_activity_data, get_coaching_context, planned_around
+                from coaching_analysis_prompt import build_coaching_prompt, build_strength_prompt
                 from llm_client import get_llm_client
 
                 # Extract activity data
@@ -674,12 +675,15 @@ class MCPHandler:
                     detail = rowing_sessions(conn, {'activity_id': activity_id})
                     rowing_session = None if 'error' in detail else detail
 
+                # Strength is judged by its sets, not by running's measures
+                strength_session = strength.activity_session(conn, activity_id, user_id=self.user.id)
+
                 # Hourly weather and the wind along the route (already
                 # fetched by sync or by opening the activity; fetched now if not)
                 conditions = None
                 try:
                     from activity_detail import activity_detail
-                    view = activity_detail(self.db_path, activity_id, self.user.id)
+                    view = None if strength_session else activity_detail(self.db_path, activity_id, self.user.id)
                     if view and view['weather']:
                         # Fetched just now if it wasn't there for extract_activity_data
                         activity_data['weather'] = view['weather']
@@ -689,8 +693,20 @@ class MCPHandler:
                     print(f"[activity_coaching_report] no weather for {activity_id}: {e}")
 
                 # Build coaching prompt
-                prompt = build_coaching_prompt(activity_data, coaching_context, focus, rowing_session,
-                                               conditions=conditions)
+                coach = 'rowing' if rowing_session else 'running'
+                if strength_session:
+                    from database import SessionLocal
+                    from models import primary_sport_for
+                    with SessionLocal() as db:
+                        sport = primary_sport_for(db, self.user.id)
+                    coach = f'{sport} and strength'
+                    activity_data['weather'] = None
+                    prompt = build_strength_prompt(
+                        activity_data, coaching_context, strength_session,
+                        planned_around(self.user.id, date.fromisoformat(activity_date)), sport)
+                else:
+                    prompt = build_coaching_prompt(activity_data, coaching_context, focus, rowing_session,
+                                                   conditions=conditions)
 
                 # Call LLM to generate coaching analysis. On the Claude API it's
                 # ACTIVITY_REPORT_MODEL, else the chat's Standard model (Sonnet):
@@ -705,9 +721,7 @@ class MCPHandler:
                         messages=[{'role': 'user', 'content': [{'text': prompt}]}],
                         tools=[],
                         tool_handler=lambda n, i: {},
-                        system_prompt=("You are an elite rowing coach analyzing performance data."
-                                       if rowing_session else
-                                       "You are an elite running coach analyzing performance data."),
+                        system_prompt=f"You are an elite {coach} coach analyzing performance data.",
                         max_iterations=1,
                         max_tokens=2048,
                         model_id=model_id

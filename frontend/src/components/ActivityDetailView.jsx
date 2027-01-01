@@ -101,6 +101,13 @@ function ReportBody({ report }) {
           <details className="metric-analysis-section">
             <summary className="card-title">📊 Detailed Metric Analysis</summary>
             <div className="metric-analysis-content">
+              {report.metric_analysis.strength && (
+                <div className="metric-subsection">
+                  <h4>Sets and Progress</h4>
+                  <p>{report.metric_analysis.strength}</p>
+                </div>
+              )}
+
               {report.metric_analysis.pacing && (
                 <div className="metric-subsection">
                   <h4>Pacing</h4>

@@ -6,7 +6,7 @@ and fetches athlete context for coaching analysis.
 import sqlite3
 import json
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 from database import SessionLocal
 from active_goals import active_goals_text
 from models import AthleteProfile, TrainingPlan, TrainingWorkout
@@ -295,6 +295,26 @@ def _workout_for(db, user_id, activity_id, day):
         return matched
     planned = planned_session(db, user_id, day)
     return None if planned and planned.actual_activity_id else planned
+
+
+def planned_around(user_id, day, days=2):
+    """The active plan's sessions from `days` before to `days` after a day, for
+    judging how a strength session sits among them: [{date, type, description,
+    distance_km, status}]. Rest days are left out"""
+    from optional_session import planned_session
+    db = SessionLocal()
+    try:
+        out = []
+        for offset in range(-days, days + 1):
+            d = day + timedelta(days=offset)
+            w = planned_session(db, user_id, d)
+            if w and w.workout_type != 'rest':
+                out.append({'date': str(d), 'type': w.workout_type, 'description': w.description,
+                            'distance_km': w.distance_km,
+                            'status': 'skipped' if w.skipped else 'done' if w.completed else 'not done'})
+        return out
+    finally:
+        db.close()
 
 
 def get_coaching_context(user_id: str, activity_id: int, activity_date: str) -> dict:

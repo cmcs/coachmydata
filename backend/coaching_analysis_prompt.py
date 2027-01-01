@@ -220,6 +220,79 @@ Return ONLY valid JSON, no markdown, no explanation."""
     return prompt
 
 
+def _set_text(s):
+    if s.get('reps'):
+        return f"{s['reps']} reps" + (f" x {s['kg']:g} kg" if s.get('kg') else "")
+    if s.get('seconds'):
+        return f"{s['seconds']} s" + (f" with {s['kg']:g} kg" if s.get('kg') else "")
+    return "reps not recorded" + (f", {s['kg']:g} kg" if s.get('kg') else "")
+
+
+def _exercise_lines(exercises):
+    return [f"  {e['name']}: {'; '.join(_set_text(s) for s in e['sets'])}"
+            + (f" ({e['note']})" if e.get('note') else "") for e in exercises]
+
+
+def build_strength_prompt(activity_data, coaching_context, session, planned, sport='running'):
+    """The report prompt for a strength activity: its sets
+    (strength.activity_session), the strength work before it and the plan's
+    sessions around it (activity_extractor.planned_around)"""
+    summary = activity_data['summary']
+    lines = [f"You are an elite {sport} and strength coach analyzing a completed strength session.", "",
+             f"Activity: {summary['name']}",
+             f"Date: {summary['date']} at {summary['start_time']}",
+             f"Recorded time: {summary['duration_minutes']} min",
+             f"HR: {summary['average_hr']} avg (max {summary['max_hr']})", "",
+             "Sets logged on the watch:"]
+    lines += _exercise_lines(session['exercises']) or [
+        "  None the watch could identify. Say so; don't guess what was done."]
+    if session['same_day']:
+        lines += ["", "Other strength work the same day:"]
+        for s in session['same_day']:
+            lines += _exercise_lines(s['exercises'])
+    lines += ["", f"Strength sessions in the {session['days']} days before, newest first:"]
+    for s in session['earlier']:
+        lines += [f" {s['date']}:"] + _exercise_lines(s['exercises'])
+    if not session['earlier']:
+        lines.append("  None recorded.")
+    lines += ["", "Training plan sessions around it:"]
+    lines += [f"  {w['date']}: {w['type']}, {w['description']}"
+              + (f", {w['distance_km']:g} km" if w['distance_km'] else "") + f" ({w['status']})"
+              for w in planned] or ["  None planned."]
+    age = (coaching_context.get('athlete') or {}).get('age')
+    if age:
+        lines += ["", f"Athlete's age: {age}"]
+    if coaching_context.get('goals'):
+        lines += ["", f"Active goals, counted from the day of this activity:\n{coaching_context['goals']}"]
+
+    return "\n".join(lines) + f"""
+
+Judge this as strength work that supports the athlete's {sport}. Consider:
+1. What was done: exercises, sets, reps and load.
+2. How it compares with earlier sessions of the same or similar exercises. If there are none, call it a starting point.
+3. What it contributes to the athlete's {sport} and goals.
+4. How it sits among the plan sessions around it, and how to build it from here.
+
+A low heart rate, a low training effect or a short recording says nothing about how hard or useful strength work was: never use them to play the session down. The sets above are what was recorded, so don't ask the athlete to log what is already there. How hard it felt is not recorded, so don't guess it. The history can be partial: a missing exercise is not a weakness.
+
+Return your analysis as a JSON object with this exact structure:
+{{
+  "summary": "2-3 sentence summary of the session: what was lifted and what it is worth",
+  "went_well": ["specific positive observation"],
+  "improvements": ["specific actionable improvement"],
+  "critical_errors": ["critical judgment error (only if genuine error)"],
+  "metric_analysis": {{
+    "strength": "Analysis of the sets and load, and progress against earlier sessions",
+    "hr_zones": "One sentence on heart rate, or an empty string if it adds nothing"
+  }},
+  "activity_intent": "What type of strength session this was and how it fits the training"
+}}
+
+List an improvement only if it matters for training, recovery, injury risk or the goal, not for small deviations. If there is nothing worth changing, leave the list empty.
+
+Return ONLY valid JSON, no markdown, no explanation."""
+
+
 def weather_section(conditions):
     """Hourly weather over the activity and the wind along the route
     (activity_detail.activity_detail's output), as prompt lines"""
