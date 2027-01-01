@@ -117,6 +117,28 @@ def _watch_sessions(conn, days, today):
     return list(by_activity.values())
 
 
+def activity_session(conn, activity_id, user_id=None, days=90):
+    """One strength activity for its coaching report: its own sets as the watch
+    logged them, sets ticked off or told to the coach the same day, and the
+    sessions of the `days` before it, newest first. None when it isn't a
+    strength activity"""
+    row = conn.execute(f"""SELECT DATE(a.start_time_local) FROM activity a
+                           WHERE a.activity_id = ? AND {STRENGTH_SQL}""", (activity_id,)).fetchone()
+    if not row:
+        return None
+    day = date.fromisoformat(row[0])
+    this = next((s for s in _watch_sessions(conn, 1, day) if str(s['activity_id']) == str(activity_id)), None)
+    # Later sessions are left out: a report on an old session is about that day
+    before = [s for s in sessions(conn, days=days, today=day, user_id=user_id)
+              if s['date'] <= row[0] and str(s.get('activity_id')) != str(activity_id)]
+    return {
+        'exercises': this['exercises'] if this else [],
+        'same_day': [s for s in before if s['date'] == row[0]],
+        'earlier': [s for s in before if s['date'] < row[0]],
+        'days': days,
+    }
+
+
 def _set_key(s):
     """Heavier wins; at the same load, more reps"""
     return (s['kg'] or 0, s['reps'] or 0)
