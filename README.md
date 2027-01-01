@@ -7,9 +7,9 @@ CoachMyData copies your Garmin history into a database on your own machine. A Cl
 coach reads it to write your plan, look at each run alongside the weather and the
 hills, and rework the week when you miss a session. It asks before it changes your plan.
 
-[![The runner says they're away for two days, the coach proposes a changed week, the runner agrees, and the plan changes](docs/screenshots/rework-a-week.gif)](https://youtu.be/doyc37yDBAk)
+[![The runner says they're away for two days, the coach proposes a changed week, the runner agrees, the plan changes, and a workout is sent to the watch](docs/screenshots/rework-a-week.gif)](https://youtu.be/BkFQUg1KX2s)
 
-[▶ Watch the 41-second video, with sound](https://youtu.be/doyc37yDBAk)
+[▶ Watch the 45-second video, with sound](https://youtu.be/BkFQUg1KX2s)
 
 | Dashboard | An activity | The coach |
 |---|---|---|
