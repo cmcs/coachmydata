@@ -22,10 +22,32 @@ the same things: your goals, plan, food and strength log.
 The computer has to be able to reach your site. If the site is only on your home
 network, so is this.
 
+## A shorter command
+
+Claude Code puts the server's name in front of its commands. For a plain `/coach`, save
+this as `~/.claude/skills/coach/SKILL.md` on your computer:
+
+```markdown
+---
+name: coach
+description: Talk to my CoachMyData running coach
+disable-model-invocation: true
+---
+
+Call the `mcp__coachmydata__coach_instructions` tool and follow the instructions it
+returns for the rest of this conversation. If it isn't available, tell me CoachMyData
+isn't connected, and don't coach without it.
+
+$ARGUMENTS
+```
+
+Then `/coach` starts a chat, or ask straight away: `/coach how did today's run go?`. The
+instructions themselves come from the app each time, so the file doesn't need updating.
+
 ## What to know
 
 - **Start with the coach command.** Without it Claude can still use the tools, but it
-  has only a short summary of the coach's rules.
+  starts with only a short summary of the coach's rules.
 - **Claude Code asks before using a tool** until you allow it. The coach is also told to
   show you a change and wait for your yes, as in the app. To keep Claude Code's own
   question for changes, don't choose "always allow" for the tools that make them.

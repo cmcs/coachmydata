@@ -3,8 +3,8 @@ The coach for Claude Code: an MCP server at /mcp, so an athlete can use the coac
 with their own Claude subscription (docs/claude-code.md).
 
 It offers exactly what the app's chat has: the same tools (coach_tools.py), and the
-chat's instructions as the `coach` prompt, which Claude Code shows as a command. The
-app's own model isn't involved, except in the tools that call one themselves (SLOW_TOOLS).
+chat's instructions as the `coach` prompt, which Claude Code shows as a command, and as
+a tool, for a shorter /coach command of the athlete's own (docs/claude-code.md). The app's own model isn't involved, except in the tools that call one themselves (SLOW_TOOLS).
 
 Written against the MCP specification of 2026-07-28 (one POST per request, no
 sessions), and answers the handshake older versions of Claude Code use. Written by hand
@@ -56,10 +56,19 @@ COACH = {
     'description': "Start a chat with your CoachMyData coach, with the same instructions as the app's chat",
 }
 
+# Only here: the chat already has its instructions
+COACH_INSTRUCTIONS = {
+    'name': 'coach_instructions',
+    'description': "The coach's full instructions, as the coach prompt gives them. Call this when the athlete "
+                   'runs their /coach command or asks for their coach, then follow what it returns.',
+    'inputSchema': {'type': 'object', 'properties': {}},
+    'annotations': {'readOnlyHint': True},
+}
+
 # Claude Code cuts these at 4,096 characters
 INSTRUCTIONS = f"""CoachMyData holds the athlete's Garmin data (activities, sleep, HRV, recovery, weight), goals, training plan, strength and food log. Search for these tools when they ask about their training, a run, recovery, races, their plan, strength or eating.
 
-For coaching, the athlete starts with the `coach` prompt (/mcp__coachmydata__coach), which holds the coach's full instructions. If they ask for advice, or to build or change a plan, without having run it, suggest they do. These apply either way:
+For coaching, the athlete starts with the `coach` prompt (/mcp__coachmydata__coach), or their own /coach command, which give the coach's full instructions. If they ask for advice, or to build or change a plan, without having run one, call `coach_instructions` first and follow it. These apply either way:
 
 {CONFIRM_FIRST}
 
@@ -79,7 +88,7 @@ def _tool(spec):
             'inputSchema': spec['inputSchema']['json'], 'annotations': {'readOnlyHint': read_only}}
 
 
-MCP_TOOLS = [_tool(t['toolSpec']) for t in TOOLS]
+MCP_TOOLS = [COACH_INSTRUCTIONS] + [_tool(t['toolSpec']) for t in TOOLS]
 TOOL_NAMES = {t['name'] for t in MCP_TOOLS}
 
 
@@ -177,6 +186,8 @@ def _answer(method, params, user, settings, modern):
             raise RPCError(-32602, 'Unknown tool')
         if not isinstance(arguments, dict):
             raise RPCError(-32602, 'arguments must be an object')
+        if name == COACH_INSTRUCTIONS['name']:
+            return _text(coach_prompt(user))
         if name in SLOW_TOOLS:
             return lambda: call_tool(user, settings, name, arguments)
         return call_tool(user, settings, name, arguments)
@@ -192,8 +203,8 @@ def coach_prompt(user):
     """The app's chat instructions, word for word, and that they start the chat"""
     instructions = get_system_message(user_name=user.name, db_path=garmin_db_for(user.email), user_id=user.id)
     return (f'{instructions}\n\n---\n\nThese are your instructions for this conversation: you are the coach, and the '
-            "tools they name are the coachmydata server's. Greet the athlete in a sentence and ask what they'd like "
-            'to talk about.')
+            "tools they name are the coachmydata server's. If the athlete has already asked something, answer it. "
+            "Otherwise greet them in a sentence and ask what they'd like to talk about.")
 
 
 def call_tool(user, settings, name, arguments):

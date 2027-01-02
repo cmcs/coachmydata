@@ -176,7 +176,8 @@ def test_deleting_the_account_removes_it(client, db, token):
 # ── The same coach as the app's ──────────────────────────────────────────────
 
 def test_offers_every_tool_the_chat_has(client, token):
-    tools = ask(client, token, 'tools/list').get_json()['result']['tools']
+    coach, *tools = ask(client, token, 'tools/list').get_json()['result']['tools']
+    assert coach['name'] == 'coach_instructions'
     assert [(t['name'], t['description'], t['inputSchema']) for t in tools] == [
         (s['name'], s['description'], s['inputSchema']['json'])
         for s in (t['toolSpec'] for t in coach_tools.TOOLS)]
@@ -185,10 +186,10 @@ def test_offers_every_tool_the_chat_has(client, token):
 def test_nothing_that_makes_a_change_is_called_read_only(client, token):
     changes = (coach_tools.PLAN_CHANGES | coach_tools.NUTRITION_CHANGES | coach_tools.STRENGTH_CHANGES
                | {'star_activity', 'activity_coaching_report'})
-    assert mcp_server.READ_ONLY | changes == mcp_server.TOOL_NAMES
+    assert mcp_server.READ_ONLY | changes | {'coach_instructions'} == mcp_server.TOOL_NAMES
     assert not mcp_server.READ_ONLY & changes
     tools = ask(client, token, 'tools/list').get_json()['result']['tools']
-    assert {t['name'] for t in tools if t['annotations']['readOnlyHint']} == mcp_server.READ_ONLY
+    assert {t['name'] for t in tools if t['annotations']['readOnlyHint']} == mcp_server.READ_ONLY | {'coach_instructions'}
 
 
 def test_the_coach_prompt_is_the_chats(client, token):
@@ -196,6 +197,7 @@ def test_the_coach_prompt_is_the_chats(client, token):
     message, = ask(client, token, 'prompts/get', name='coach').get_json()['result']['messages']
     app_prompt = get_system_message(user_name='Athlete 1', db_path=None, user_id='u1')
     assert message['role'] == 'user' and message['content']['text'].startswith(app_prompt)
+    assert call(client, token, 'coach_instructions')['content'] == [message['content']]  # for /coach
     assert 'Race 1' in app_prompt and 'Race 2' not in message['content']['text']
 
 
@@ -285,7 +287,7 @@ def test_older_versions_of_claude_code(client, token):
     r = client.post('/mcp', headers={'Authorization': f'Bearer {token}'},
                     json={'jsonrpc': '2.0', 'method': 'notifications/initialized'})
     assert r.status_code == 202 and r.data == b''
-    assert len(ask(client, token, 'tools/list', old, meta=None).get_json()['result']['tools']) == len(coach_tools.TOOLS)
+    assert len(ask(client, token, 'tools/list', old, meta=None).get_json()['result']['tools']) == len(coach_tools.TOOLS) + 1
 
 
 @pytest.mark.parametrize('body', [b'', b'nope', b'[]', b'"x"', b'{"jsonrpc":"2.0","id":1}',
