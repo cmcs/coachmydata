@@ -17,6 +17,13 @@ NOT_ENTERED = ("Garmin asked for a code, and sign-in wasn't finished within 10 m
                'Press Sync to get a new code. Automatic syncs are paused until then.')
 STOPPED = (NEEDED, NOT_ENTERED)
 
+
+def with_key(message):
+    """The same for an athlete with a Garmin key, whose automatic syncs carry on with it"""
+    return message.replace('Automatic syncs are paused until then.',
+                           'Until then, syncs only get what your Garmin key can: '
+                           'runs, sleep and HRV, but not training readiness, race predictions or shoes.')
+
 # What garmin-givemydata prints
 _ASKED, _REJECTED, _SIGNED_IN = 'MFA required!', 'MFA code rejected', 'Login successful!'
 _NOBODY_TO_ASK = 'MFA required, but'

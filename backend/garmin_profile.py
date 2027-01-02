@@ -10,15 +10,14 @@ import sqlite3
 from paths import garmin_db_for
 
 
-def summary(email: str) -> dict:
-    """{'avatar_url', 'badge_level'}, each None when unknown."""
-    empty = {'avatar_url': None, 'badge_level': None}
+def _social_profile(email: str) -> dict:
+    """Garmin's socialProfile as last synced, {} when there's none."""
     try:
         path = garmin_db_for(email)
     except ValueError:
-        return empty
+        return {}
     if not path.exists():
-        return empty
+        return {}
     try:
         conn = sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=5)
         try:
@@ -29,9 +28,18 @@ def summary(email: str) -> dict:
             conn.close()
         profile = json.loads(row[0]) if row and row[0] else {}
     except (sqlite3.Error, ValueError):
-        return empty
-    if not isinstance(profile, dict):
-        return empty
+        return {}
+    return profile if isinstance(profile, dict) else {}
+
+
+def display_name(email: str):
+    """Garmin's own name for the account the synced data came from, or None."""
+    return _social_profile(email).get('displayName')
+
+
+def summary(email: str) -> dict:
+    """{'avatar_url', 'badge_level'}, each None when unknown."""
+    profile = _social_profile(email)
     url = (profile.get('profileImageUrlMedium') or profile.get('profileImageUrlSmall')
            or profile.get('profileImageUrlLarge'))
     level = profile.get('userLevel')

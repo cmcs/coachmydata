@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../api';
 import AIKeysSection from './AIKeysSection';
+import GarminKeySection from './GarminKeySection';
 import AIUsageSection from './AIUsageSection';
 import ShoesSection from './ShoesSection';
 import UsersSection from './UsersSection';
@@ -36,6 +37,7 @@ function SettingsModal({ isOpen, onClose, onOpenCoachingPrompt, onProfileChanged
   const [garminEmail, setGarminEmail] = useState('');
   const [garminPassword, setGarminPassword] = useState('');
   const [hasPassword, setHasPassword] = useState(false);
+  const [garminKey, setGarminKey] = useState(null);  // {saved, refused}, once a login is saved
   const [lastSync, setLastSync] = useState(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -63,6 +65,7 @@ function SettingsModal({ isOpen, onClose, onOpenCoachingPrompt, onProfileChanged
         setGarminEmail(data.garmin_email || '');
         setHasPassword(data.has_password || false);
         setLastSync(data.last_sync);
+        setGarminKey(data.has_password ? { saved: data.has_key, refused: data.key_refused } : null);
         setGarminPassword('');
       })
       .catch(() => setError('Failed to load settings'))
@@ -113,6 +116,7 @@ function SettingsModal({ isOpen, onClose, onOpenCoachingPrompt, onProfileChanged
       if (result.success) {
         setSaved(true);
         setHasPassword(true);
+        setGarminKey(prev => prev || { saved: false, refused: false });
         setGarminPassword('');
         setTimeout(() => setSaved(false), 3000);
       } else {
@@ -278,6 +282,11 @@ function SettingsModal({ isOpen, onClose, onOpenCoachingPrompt, onProfileChanged
                     </button>
                   </div>
                 </form>
+
+                {garminKey && (
+                  <GarminKeySection hasKey={garminKey.saved} refused={garminKey.refused}
+                                    onChanged={saved => setGarminKey({ saved, refused: false })} />
+                )}
               </section>
 
               <section className="settings-section">

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { api } from '../api';
 import { setSportIcon } from '../sportIcon';
 import ChatDrawer from './ChatDrawer';
@@ -31,8 +31,15 @@ function Dashboard({ user, onLogout }) {
   const [planOpen, setPlanOpen] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [syncStatus, setSyncStatus] = useState(null);
-  // Why syncs stopped, while Garmin wants a two-step code
-  const [codeNeeded, setCodeNeeded] = useState(null);
+  // What to say until the next sync: {message, code}. code: Garmin wants a two-step
+  // code; otherwise only the part of the sync the Garmin key can't do failed
+  const [syncNotice, setSyncNotice] = useState(null);
+  const noticeFrom = (status) => {
+    const message = status.browser_error || (status.code_needed && status.error_message);
+    return message ? { message, code: status.code_needed } : null;
+  };
+  // The sync whose first data (from the Garmin key) is already on the page
+  const shownEarly = useRef(null);
   const [activePlan, setActivePlan] = useState(null);
   const [loadingPlan, setLoadingPlan] = useState(false);
 
@@ -87,8 +94,8 @@ function Dashboard({ user, onLogout }) {
       if (status.garmin_code) {
         setSyncing(true);
         checkSync();
-      } else if (status.code_needed) {
-        setCodeNeeded(status.error_message);
+      } else {
+        setSyncNotice(noticeFrom(status));
       }
     } catch (err) {
       console.error('Error checking sync status:', err);
@@ -108,6 +115,12 @@ function Dashboard({ user, onLogout }) {
           garminCode: status.garmin_code,
           records: status.records_synced
         });
+        // The Garmin key's data is in: show it while the browser gets the rest
+        if (status.data_ready && shownEarly.current !== status.id) {
+          shownEarly.current = status.id;
+          loadDashboard();
+          loadActivePlan();
+        }
         setTimeout(checkSync, 2000);
       } else if (status.status === 'success') {
         setSyncStatus({
@@ -116,6 +129,7 @@ function Dashboard({ user, onLogout }) {
           message: status.progress_message || 'Sync complete!',
           records: status.records_synced
         });
+        setSyncNotice(noticeFrom(status));
         // The sync marks matched workouts completed, so reload the plan too.
         await Promise.all([loadDashboard(), loadActivePlan()]);
         setTimeout(() => {
@@ -124,7 +138,7 @@ function Dashboard({ user, onLogout }) {
         }, 4000);
       } else if (status.status === 'failed' && status.code_needed) {
         // Said by the banner, which stays
-        setCodeNeeded(status.error_message);
+        setSyncNotice(noticeFrom(status));
         setSyncStatus(null);
         setSyncing(false);
       } else if (status.status === 'failed') {
@@ -150,7 +164,7 @@ function Dashboard({ user, onLogout }) {
     }
 
     setSyncing(true);
-    setCodeNeeded(null);
+    setSyncNotice(null);
     setSyncStatus({
       status: 'starting',
       progress: 0,
@@ -219,9 +233,9 @@ function Dashboard({ user, onLogout }) {
     </>
   );
 
-  const codeNeededBanner = codeNeeded && (
+  const syncNoticeBanner = syncNotice && (
     <div className="sync-progress code-needed" role="status">
-      <span aria-hidden="true">🔐</span> {codeNeeded}
+      <span aria-hidden="true">{syncNotice.code ? '🔐' : '⚠️'}</span> {syncNotice.message}
     </div>
   );
 
@@ -240,7 +254,7 @@ function Dashboard({ user, onLogout }) {
           onChatClick={() => setChatOpen(true)}
           syncing={syncing}
         />
-        {codeNeededBanner}
+        {syncNoticeBanner}
         <div className="dashboard-content" style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'1rem',padding:'3rem'}}>
           {syncStatus?.garminCode ? (
             <GarminCode state={syncStatus.garminCode} />
@@ -336,7 +350,7 @@ function Dashboard({ user, onLogout }) {
         syncing={syncing}
       />
 
-      {codeNeededBanner}
+      {syncNoticeBanner}
 
       {/* Sync Progress */}
       {syncStatus && (

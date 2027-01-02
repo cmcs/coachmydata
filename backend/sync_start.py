@@ -29,10 +29,14 @@ def running_sync(db, user_id):
     ).first()
 
 
-def code_needed(db, user_id):
-    """Whether the last sync stopped because Garmin wanted a two-step code"""
-    last = db.query(SyncJob).filter(SyncJob.user_id == user_id).order_by(SyncJob.started_at.desc()).first()
-    return last is not None and last.status == 'failed' and last.error_message in garmin_code.STOPPED
+def code_needed(db, user_id, before=None):
+    """Whether the last sync, or the browser part of it, stopped because Garmin
+    wanted a two-step code. before: a job's id, to ask about the one before it"""
+    last = db.query(SyncJob).filter(SyncJob.user_id == user_id, SyncJob.id != (before or '')).order_by(
+        SyncJob.started_at.desc()).first()
+    if last is None:
+        return False
+    return (last.error_message if last.status == 'failed' else last.browser_error) in garmin_code.STOPPED
 
 
 def start_sync(db, user, settings, days=None, full=False, force=False, automatic=False):
@@ -43,6 +47,7 @@ def start_sync(db, user, settings, days=None, full=False, force=False, automatic
 
     An automatic one is also skipped while Garmin wants a code: each try could
     send the athlete another, and only a sync they start can ask them for it.
+    With a Garmin key it runs, without the browser part (garmin_sync.py).
     """
     # The made-up athlete (DEMO=1, start.sh) has no Garmin account
     if os.getenv('DEMO') == '1':
@@ -54,7 +59,8 @@ def start_sync(db, user, settings, days=None, full=False, force=False, automatic
     if running:
         return {'skipped': True, 'sync_job_id': running.id, 'message': 'A sync is already running'}
 
-    if automatic and code_needed(db, user.id):
+    has_key = bool(settings and settings.garmin_key_encrypted)
+    if automatic and not has_key and code_needed(db, user.id):
         return {'skipped': True, 'message': garmin_code.NEEDED}
 
     # Cooldown: skip if a successful sync completed recently (unless forced)
