@@ -19,7 +19,7 @@ from coaching_prompt import get_system_message
 from models import Base, Goal, MCPToken, User, UserSettings
 from paths import garmin_db_for
 
-META = {mcp_server.VERSION_KEY: mcp_server.MODERN, mcp_server.CAPABILITIES_KEY: {}}
+META = {mcp_server.VERSION_KEY: mcp_server.PROTOCOL, mcp_server.CAPABILITIES_KEY: {}}
 
 
 @pytest.fixture
@@ -60,7 +60,7 @@ def token(db):
 
 
 def ask(client, token, method, headers=None, meta=META, **params):
-    sent = {'MCP-Protocol-Version': mcp_server.MODERN, 'Mcp-Method': method}
+    sent = {'MCP-Protocol-Version': mcp_server.PROTOCOL, 'Mcp-Method': method}
     if token:
         sent['Authorization'] = f'Bearer {token}'
     if 'name' in params:
@@ -203,7 +203,7 @@ def test_the_coach_prompt_is_the_chats(client, token):
 
 def test_the_notes_on_connecting(client, token):
     found = ask(client, token, 'server/discover').get_json()['result']
-    assert mcp_server.MODERN in found['supportedVersions']
+    assert mcp_server.PROTOCOL in found['supportedVersions']
     assert 'explicit confirmation' in found['instructions'] and 'Elevation' in found['instructions']
     assert len(found['instructions']) < 4096  # Claude Code cuts it there
 
@@ -272,22 +272,25 @@ def test_unknown_versions_methods_tools_and_prompts(client, token):
     r = ask(client, token, 'tools/list', {'MCP-Protocol-Version': '2099-01-01'},
             meta={**META, mcp_server.VERSION_KEY: '2099-01-01'})
     assert r.status_code == 400 and r.get_json()['error']['code'] == -32022
-    assert mcp_server.MODERN in r.get_json()['error']['data']['supported']
+    assert mcp_server.PROTOCOL in r.get_json()['error']['data']['supported']
     r = ask(client, token, 'resources/list')
     assert r.status_code == 404 and r.get_json()['error']['code'] == -32601
     for method in ('tools/call', 'prompts/get'):
         assert ask(client, token, method, name='nope').get_json()['error']['code'] == -32602
 
 
-def test_older_versions_of_claude_code(client, token):
-    old = {'MCP-Protocol-Version': None, 'Mcp-Method': None, 'Mcp-Name': None}
-    r = ask(client, token, 'initialize', old, meta=None, protocolVersion='2025-06-18').get_json()['result']
-    assert r['protocolVersion'] == '2025-06-18' and r['serverInfo']['name'] == 'coachmydata'
-    old['MCP-Protocol-Version'] = '2025-06-18'
+def test_older_versions_of_claude_code_are_told_to_update(client, token):
+    old = {'MCP-Protocol-Version': None, 'Mcp-Method': None}
+    r = ask(client, token, 'initialize', old, meta=None, protocolVersion='2025-06-18')
+    error = r.get_json()['error']
+    assert r.status_code == 400 and 'update Claude Code' in error['message']
+    assert error['data'] == {'supported': [mcp_server.PROTOCOL], 'requested': '2025-06-18'}
+
+
+def test_a_notification_gets_no_answer(client, token):
     r = client.post('/mcp', headers={'Authorization': f'Bearer {token}'},
                     json={'jsonrpc': '2.0', 'method': 'notifications/initialized'})
     assert r.status_code == 202 and r.data == b''
-    assert len(ask(client, token, 'tools/list', old, meta=None).get_json()['result']['tools']) == len(coach_tools.TOOLS) + 1
 
 
 @pytest.mark.parametrize('body', [b'', b'nope', b'[]', b'"x"', b'{"jsonrpc":"2.0","id":1}',

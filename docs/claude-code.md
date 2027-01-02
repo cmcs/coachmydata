@@ -19,7 +19,7 @@ the same things: your goals, plan, food and strength log.
 3. Start Claude Code and type `/mcp__coachmydata__coach`. That gives Claude the
    coach's instructions, then ask away.
 
-The computer has to be able to reach your site. If the site is only on your home
+You need Claude Code 2.1.323 or later (`claude --version`; `claude update`). The computer has to be able to reach your site. If the site is only on your home
 network, so is this.
 
 ## A shorter command

@@ -6,9 +6,8 @@ It offers exactly what the app's chat has: the same tools (coach_tools.py), and 
 chat's instructions as the `coach` prompt, which Claude Code shows as a command, and as
 a tool, for a shorter /coach command of the athlete's own (docs/claude-code.md). The app's own model isn't involved, except in the tools that call one themselves (SLOW_TOOLS).
 
-Written against the MCP specification of 2026-07-28 (one POST per request, no
-sessions), and answers the handshake older versions of Claude Code use. Written by hand
-because the `mcp` package's server needs ASGI and this is Flask.
+Only for the MCP specification of 2026-07-28 (one POST per request, no sessions), which
+Claude Code uses from 2.1.323. Written by hand because the `mcp` package's server needs ASGI and this is Flask.
 """
 import contextvars
 import json
@@ -27,8 +26,7 @@ from models import UserSettings
 from paths import garmin_db_for
 from version import VERSION
 
-MODERN = '2026-07-28'
-LEGACY = ('2025-11-25', '2025-06-18', '2025-03-26')  # these start with `initialize`
+PROTOCOL = '2026-07-28'
 VERSION_KEY = 'io.modelcontextprotocol/protocolVersion'
 CAPABILITIES_KEY = 'io.modelcontextprotocol/clientCapabilities'
 
@@ -122,8 +120,8 @@ def handle(request, password):
         params = message.get('params') or {}
         if not isinstance(params, dict):
             raise RPCError(-32602, 'params must be an object')
-        modern = _check_version(request.headers, message['method'], params)
-        result = _answer(message['method'], params, user, settings, modern)
+        _check_version(request.headers, message['method'], params)
+        result = _answer(message['method'], params, user, settings)
         if callable(result):  # a slow tool
             token = (params.get('_meta') or {}).get('progressToken')
             return _stream(request_id, result, token)
@@ -136,19 +134,20 @@ def handle(request, password):
 
 
 def _check_version(headers, method, params):
-    """Whether this is a request of the 2026-07-28 kind, which carries its version in the
-    body and repeats the main fields in headers. They must agree"""
+    """Each request carries its protocol version in the body, and repeats the main
+    fields in headers. They must agree"""
     meta = params.get('_meta') or {}
     if not isinstance(meta, dict):
         raise RPCError(-32602, '_meta must be an object')
     header, asked = headers.get('MCP-Protocol-Version'), meta.get(VERSION_KEY)
-    if asked is None and (method == 'initialize' or header is None or header in LEGACY):
-        return False
+    if asked is None:  # how versions before this protocol start
+        raise RPCError(-32022, f'This server needs MCP {PROTOCOL}: update Claude Code to 2.1.323 or later',
+                       data={'supported': [PROTOCOL], 'requested': params.get('protocolVersion') or header})
     if header != asked:
         raise RPCError(-32020, 'MCP-Protocol-Version does not match the request')
-    if asked != MODERN:
+    if asked != PROTOCOL:
         raise RPCError(-32022, 'Unsupported protocol version',
-                       data={'supported': [MODERN, *LEGACY], 'requested': asked})
+                       data={'supported': [PROTOCOL], 'requested': asked})
     if not isinstance(meta.get(CAPABILITIES_KEY), dict):
         raise RPCError(-32602, f'Missing {CAPABILITIES_KEY}')
     if headers.get('Mcp-Method') != method:
@@ -156,21 +155,15 @@ def _check_version(headers, method, params):
     # Our names are plain ASCII, so the encoded form of this header can't name one
     if method in ('tools/call', 'prompts/get') and headers.get('Mcp-Name') != params.get('name'):
         raise RPCError(-32020, 'Mcp-Name does not match the request')
-    return True
 
 
-def _answer(method, params, user, settings, modern):
+def _answer(method, params, user, settings):
     """The result, or for a slow tool a function that gives it"""
-    about = {'capabilities': {'tools': {}, 'prompts': {}}, 'instructions': INSTRUCTIONS}
-    server = {'name': 'coachmydata', 'title': 'CoachMyData', 'version': VERSION or 'dev'}
     if method == 'server/discover':
-        return {**about, 'supportedVersions': [MODERN, *LEGACY], **_cache(),
-                '_meta': {'io.modelcontextprotocol/serverInfo': server}}
-    if method == 'initialize' and not modern:
-        asked = params.get('protocolVersion')
-        return {**about, 'protocolVersion': asked if asked in LEGACY else LEGACY[0], 'serverInfo': server}
-    if method == 'ping' and not modern:
-        return {}
+        return {'supportedVersions': [PROTOCOL], 'capabilities': {'tools': {}, 'prompts': {}},
+                'instructions': INSTRUCTIONS, **_cache(),
+                '_meta': {'io.modelcontextprotocol/serverInfo': {
+                    'name': 'coachmydata', 'title': 'CoachMyData', 'version': VERSION or 'dev'}}}
     if method == 'tools/list':
         return {'tools': MCP_TOOLS, **_cache()}
     if method == 'prompts/list':
