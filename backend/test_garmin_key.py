@@ -373,12 +373,27 @@ def test_what_cant_be_a_key_isnt_sent_to_garmin(client, garmin, key):
     assert _save(client, key).status_code == 400 and garmin.tokens == 0
 
 
-def test_a_refused_key_isnt_saved_but_one_that_cant_be_checked_is(client, garmin):
-    garmin.token_status = 401
-    assert _save(client).status_code == 400
+@pytest.mark.parametrize('garmin_says, status', [(401, 400), (429, 400), (503, 502)])
+def test_a_key_that_isnt_confirmed_isnt_saved(client, garmin, garmin_says, status):
+    garmin.token_status = garmin_says
+    assert _save(client).status_code == status
     assert client.get('/api/settings').get_json()['has_key'] is False
-    garmin.token_status = 503
-    assert _save(client).status_code == 200
+
+
+@pytest.mark.parametrize('key_is_for, status', [('runner-1', 200), ('someone-else', 400), (None, 502)])
+def test_the_key_must_be_for_the_account_already_synced(client, garmin, monkeypatch, key_is_for, status):
+    from paths import garmin_db_for
+    path = garmin_db_for('a@example.com')
+    path.parent.mkdir(parents=True)
+    with sqlite3.connect(path) as conn:
+        conn.execute('CREATE TABLE user_profile (key, raw_json)')
+        conn.execute("INSERT INTO user_profile VALUES ('social_profile', ?)", (json.dumps({'displayName': 'runner-1'}),))
+    monkeypatch.setattr(garmin, 'get', lambda *a, **k: _Response(data={'displayName': key_is_for}))
+    saved = _save(client)
+    assert saved.status_code == status
+    assert client.get('/api/settings').get_json()['has_key'] is (status == 200)
+    if key_is_for == 'someone-else':
+        assert 'different Garmin account' in saved.get_json()['error']
 
 
 def test_removing_the_key(client, garmin):

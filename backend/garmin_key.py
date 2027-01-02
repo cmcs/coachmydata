@@ -52,6 +52,12 @@ class KeyRefused(GarminKeyError):
                          'create a new one in Garmin Connect and add it in Settings.')
 
 
+class WrongAccount(GarminKeyError):
+    def __init__(self):
+        super().__init__('This key is for a different Garmin account than the one your data comes from. '
+                         'Create one while signed in to that account.')
+
+
 class RateLimited(GarminKeyError):
     def __init__(self):
         super().__init__('Garmin is limiting requests from your key. Try again later.')
@@ -82,9 +88,16 @@ def _token(key, fresh=False):
     return token
 
 
-def check(key):
-    """Raise KeyRefused if Garmin refuses the key"""
+def check(key, display_name=None):
+    """Raise KeyRefused if Garmin refuses the key, or WrongAccount if it isn't for
+    the account with this display name (None: nothing synced yet to compare)"""
     _token(key, fresh=True)
+    if display_name:
+        profile = Client(key).get('/userprofile-service/userprofile/settings') or {}
+        if not profile.get('displayName'):
+            raise RuntimeError('no display name in the profile')
+        if profile['displayName'] != display_name:
+            raise WrongAccount()
 
 
 class Client:

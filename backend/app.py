@@ -1577,11 +1577,15 @@ def change_garmin_key():
                 return jsonify({'error': "That doesn't look like a Garmin key: it has spaces or unusual "
                                          'characters in it'}), 400
             try:
-                garmin_key.check(key)
+                garmin_key.check(key, garmin_profile.display_name(user.email))
             except garmin_key.KeyRefused:
                 return jsonify({'error': "Garmin didn't accept this key. Check that you copied all of it"}), 400
-            except Exception as e:  # can't be checked now: the next sync will tell
-                print(f"[garmin-key] couldn't check the key, saving it anyway: {type(e).__name__}", file=sys.stderr)
+            except garmin_key.GarminKeyError as e:  # another account's, or rate limited
+                return jsonify({'error': str(e)}), 400
+            except Exception as e:  # unchecked, it could be another account's
+                print(f"[garmin-key] couldn't check the key: {type(e).__name__}", file=sys.stderr)
+                return jsonify({'error': "Couldn't check this key with Garmin, so it wasn't saved. "
+                                         'Try again later.'}), 502
             settings.garmin_key_encrypted = encrypt_password(key)
         settings.garmin_key_refused = False
         db.commit()
