@@ -32,6 +32,12 @@ class UserSettings(Base):
     user_id = Column(String, ForeignKey('users.id'), primary_key=True)
     garmin_email = Column(String, nullable=False)
     garmin_password_encrypted = Column(String)  # Encrypted with Fernet
+    # Garmin's personal API key (garmin_key.py), encrypted too, and whether Garmin
+    # refused it at the last sync
+    garmin_key_encrypted = Column(String)
+    garmin_key_refused = Column(Boolean, nullable=False, default=False, server_default='0')
+    # When the browser sync last worked: with a key, where the next one starts
+    browser_synced_at = Column(DateTime)
     # LEGACY/ADVISORY: still written for backwards compatibility, never read.
     # Resolve via paths.garmin_dir_for(user.email) — this column holds a
     # host-absolute path and is meaningless across dev/prod.
@@ -406,6 +412,10 @@ class SyncJob(Base):
     records_synced = Column(Integer)
     progress = Column(Integer, default=0)  # 0-100
     progress_message = Column(String)  # "Syncing activities..."
+    # With a Garmin key: its data is in, while the browser gets the rest
+    data_ready = Column(Boolean, nullable=False, default=False, server_default='0')
+    # The browser part failed though the key's worked: what to tell the athlete
+    browser_error = Column(Text)
 
 
 

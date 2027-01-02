@@ -74,6 +74,15 @@ export const api = {
     return this.send('DELETE', `/api/admin/ai-keys/${name}`);
   },
 
+  // The athlete's own Garmin key: both give {has_key}, and throw with the server's message
+  saveGarminKey(key) {
+    return this.send('PUT', '/api/settings/garmin-key', { key });
+  },
+
+  removeGarminKey() {
+    return this.send('DELETE', '/api/settings/garmin-key');
+  },
+
   // Sync endpoints
   async getSyncStatus() {
     const res = await fetch(`${API_URL}/api/sync/status`, { credentials: 'include' });

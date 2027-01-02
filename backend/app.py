@@ -73,6 +73,7 @@ from database import init_db, get_db, SessionLocal, DATABASE_URL
 from models import User, UserSettings, SyncJob, Invite
 from crypto import encrypt_password
 import garmin_code
+import garmin_key
 from garmin_sync import GarminSync
 from sync_start import code_needed, running_sync, start_sync
 from version import VERSION
@@ -441,6 +442,10 @@ def sync_status():
             'started_at': sync_job.started_at.isoformat() if sync_job.started_at else None,
             'completed_at': sync_job.completed_at.isoformat() if sync_job.completed_at else None,
             'error_message': sync_job.error_message,
+            # With a Garmin key: its data is in while the browser gets the rest,
+            # and what to say when that part failed
+            'data_ready': sync_job.data_ready,
+            'browser_error': garmin_code.with_key(sync_job.browser_error) if sync_job.browser_error else None,
             'records_synced': sync_job.records_synced,
             'running': running_sync(db, user.id) is not None,
             # Garmin's two-step code: needed | checking | rejected while this sync waits for it
@@ -1494,7 +1499,8 @@ def get_settings():
         user = require_auth()
         settings = db.query(UserSettings).filter(UserSettings.user_id == user.id).first()
         if not settings:
-            return jsonify({'garmin_email': '', 'has_password': False, 'last_sync': None})
+            return jsonify({'garmin_email': '', 'has_password': False, 'has_key': False,
+                            'key_refused': False, 'last_sync': None})
 
         last_sync = db.query(SyncJob).filter(
             SyncJob.user_id == user.id,
@@ -1504,6 +1510,8 @@ def get_settings():
         return jsonify({
             'garmin_email': settings.garmin_email or '',
             'has_password': bool(settings.garmin_password_encrypted),
+            'has_key': bool(settings.garmin_key_encrypted),
+            'key_refused': bool(settings.garmin_key_refused),
             'last_sync': last_sync.started_at.isoformat() if last_sync else None,
         })
     finally:
@@ -1540,6 +1548,44 @@ def update_settings():
 
         db.commit()
         return jsonify({'success': True})
+    except Exception as e:
+        db.rollback()
+        return server_error(e)
+    finally:
+        db.close()
+
+
+@app.route('/api/settings/garmin-key', methods=['PUT', 'DELETE'])
+def change_garmin_key():
+    """Save ({key}) or remove the athlete's Garmin key. It's never sent back"""
+    db = SessionLocal()
+    try:
+        user = require_auth()
+        settings = db.query(UserSettings).filter(UserSettings.user_id == user.id).first()
+        if not settings:
+            return jsonify({'error': 'Connect your Garmin account first'}), 400
+        if request.method == 'DELETE':
+            settings.garmin_key_encrypted = None
+        else:
+            data = request.get_json(silent=True)
+            key = data.get('key') if isinstance(data, dict) else None
+            key = key.strip() if isinstance(key, str) else ''
+            if not key:
+                return jsonify({'error': 'Enter a key'}), 400
+            # It's sent in a request header, which can't hold anything else
+            if not (key.isascii() and key.isprintable()) or ' ' in key:
+                return jsonify({'error': "That doesn't look like a Garmin key: it has spaces or unusual "
+                                         'characters in it'}), 400
+            try:
+                garmin_key.check(key)
+            except garmin_key.KeyRefused:
+                return jsonify({'error': "Garmin didn't accept this key. Check that you copied all of it"}), 400
+            except Exception as e:  # can't be checked now: the next sync will tell
+                print(f"[garmin-key] couldn't check the key, saving it anyway: {type(e).__name__}", file=sys.stderr)
+            settings.garmin_key_encrypted = encrypt_password(key)
+        settings.garmin_key_refused = False
+        db.commit()
+        return jsonify({'success': True, 'has_key': bool(settings.garmin_key_encrypted)})
     except Exception as e:
         db.rollback()
         return server_error(e)
