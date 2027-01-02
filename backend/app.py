@@ -142,6 +142,13 @@ def sign_in_mode():
     return 'dev' if DEV_LOGIN_ENABLED else 'password'
 
 
+def _password_fingerprint():
+    """What ties a Claude Code token to how people sign in: the current password's
+    fingerprint ('' before one is set), so a reset cancels tokens like logins; None
+    without password sign-in"""
+    return password_login.fingerprint() or '' if sign_in_mode() == 'password' else None
+
+
 def get_current_user():
     """Return the logged-in User or None."""
     user_id = session.get('user_id')
@@ -1124,12 +1131,7 @@ def chat_current():
 def chat():
     import chat_store
     from llm_client import get_llm_client
-    from mcp_tools import GARMIN_MCP_TOOLS
-    from mcp_handler import MCPHandler
-    from plan_tools import PLAN_TOOLS
-    from plan_handler import PlanToolHandler, MUTATING_TOOLS
-    from nutrition_tools import NUTRITION_TOOLS
-    from nutrition_handler import NutritionToolHandler, MUTATING_TOOLS as NUTRITION_MUTATING
+    from coach_tools import TOOLS, CoachTools
     from coaching_prompt import get_system_message
 
     db = SessionLocal()
@@ -1166,34 +1168,7 @@ def chat():
             chat_mode = 'standard'
         chat_modes = getattr(bedrock, 'chat_modes', {})
         chat_model = chat_modes.get(chat_mode, chat_modes.get('standard'))
-        mcp_handler = MCPHandler(user, settings)
-        plan_handler = PlanToolHandler(user, settings)
-        nutrition_handler = NutritionToolHandler(user, settings)
-
-        all_tools = GARMIN_MCP_TOOLS + PLAN_TOOLS + NUTRITION_TOOLS
-        plan_tool_names = {t['toolSpec']['name'] for t in PLAN_TOOLS}
-        nutrition_tool_names = {t['toolSpec']['name'] for t in NUTRITION_TOOLS}
-        plan_changed = False
-        nutrition_changed = False
-        strength_logged = False  # log_strength / delete_strength_log changed app.db
-
-        def combined_handler(tool_name, tool_input):
-            nonlocal plan_changed, nutrition_changed, strength_logged
-            if tool_name in plan_tool_names:
-                result = plan_handler.execute_tool(tool_name, tool_input)
-                if tool_name in MUTATING_TOOLS and isinstance(result, dict) and result.get('success'):
-                    plan_changed = True
-                return result
-            if tool_name in nutrition_tool_names:
-                result = nutrition_handler.execute_tool(tool_name, tool_input)
-                if tool_name in NUTRITION_MUTATING and isinstance(result, dict) and result.get('success'):
-                    nutrition_changed = True
-                return result
-            result = mcp_handler.execute_tool(tool_name, tool_input)
-            if (tool_name in ('log_strength', 'delete_strength_log')
-                    and isinstance(result, dict) and result.get('success')):
-                strength_logged = True
-            return result
+        tools = CoachTools(user, settings)
 
         garmin_db_path = garmin_db_for(user.email)
 
@@ -1203,8 +1178,8 @@ def chat():
             with ai_usage.tagged(ai_usage.CHAT, user.id, ref_id=conversation.id, detail=mode):
                 return client.converse_with_tool_handler(
                     messages=history(client),
-                    tools=all_tools,
-                    tool_handler=combined_handler,
+                    tools=TOOLS,
+                    tool_handler=tools.run,
                     system_prompt=system_prompt,
                     max_iterations=10,
                     model_id=model_id,
@@ -1218,7 +1193,7 @@ def chat():
                 # Busy, rate-limited or slow. Standard answers instead, unless
                 # Gemini already changed the plan, the food log or the strength
                 # log: running the turn again could make that change twice.
-                if plan_changed or nutrition_changed or strength_logged:
+                if tools.changed:
                     raise
                 app.logger.warning('Free chat (Gemini) failed, Standard answers instead: %s', e)
                 chat_mode = 'standard'
@@ -1234,8 +1209,8 @@ def chat():
                                  response, response_text, chat_mode)
         db.commit()
 
-        return jsonify({'response': response_text, 'plan_changed': plan_changed,
-                        'nutrition_changed': nutrition_changed,
+        return jsonify({'response': response_text, 'plan_changed': tools.plan_changed,
+                        'nutrition_changed': tools.nutrition_changed,
                         'usage': response.get('usage'),
                         'conversation_id': conversation.id,
                         'user': {'name': user.name, 'email': user.email}})
@@ -1590,6 +1565,41 @@ def change_garmin_key():
         settings.garmin_key_refused = False
         db.commit()
         return jsonify({'success': True, 'has_key': bool(settings.garmin_key_encrypted)})
+    except Exception as e:
+        db.rollback()
+        return server_error(e)
+    finally:
+        db.close()
+
+
+# =============================================================================
+# Claude Code (mcp_server.py)
+# =============================================================================
+
+@app.route('/mcp', methods=['GET', 'POST', 'DELETE'])
+def mcp():
+    """The coach's tools for Claude Code. Signed in by the athlete's token alone:
+    a login cookie does nothing here, and the token does nothing anywhere else"""
+    import mcp_server
+    return mcp_server.handle(request, _password_fingerprint())
+
+
+@app.route('/api/settings/claude-code', methods=['GET', 'POST', 'DELETE'])
+def claude_code_token():
+    """Whether the athlete has a token; make one (replacing any before it: only
+    this answer ever holds it); or remove it"""
+    import mcp_tokens
+    db = SessionLocal()
+    try:
+        user = require_auth()
+        token = None
+        if request.method == 'POST':
+            token = mcp_tokens.create(db, user.id, _password_fingerprint())
+        elif request.method == 'DELETE':
+            mcp_tokens.remove(db, user.id)
+        response = jsonify({**mcp_tokens.status(db, user.id, _password_fingerprint()), 'token': token})
+        response.headers['Cache-Control'] = 'no-store'
+        return response
     except Exception as e:
         db.rollback()
         return server_error(e)

@@ -89,6 +89,14 @@ The AI discovers data via tool calls — nothing is pre-digested into prompts. T
 - `garmin_schema` — garmin.db's tables with row counts, or the columns of named tables, so the coach doesn't guess names in `garmin_query`
 - `garmin_query` — raw SQL against garmin.db, read-only (`PRAGMA query_only`) and refused `ATTACH`/`DETACH` (an authorizer), so it can't open another athlete's garmin.db or app.db
 
+## Claude Code (`/mcp`)
+
+An athlete can use the coach from Claude Code on their own Claude subscription (`docs/claude-code.md`). `mcp_server.py` is an MCP server at `POST /mcp` with exactly what the chat has: every tool in `coach_tools.py` (`TOOLS`, run by `CoachTools`, which `/api/chat` uses too, so add new tools there and both get them), and `get_system_message` as the `coach` prompt (`/mcp__coachmydata__coach`). `INSTRUCTIONS`, sent on connecting, carries the confirm-first rules and the elevation and unlogged-day notes, shared with the coaching prompt as constants; Claude Code cuts it at 4,096 characters. A new tool must be classed in `READ_ONLY` or not (a test checks): Claude Code retries read-only ones. Hand-written for the MCP spec of 2026-07-28, plus the older `initialize` handshake, since the `mcp` package needs ASGI.
+
+`SLOW_TOOLS` call a model inside the app, so they cost API credit (logged with `via='claude_code'`) and answer as a stream with progress every 15 s: Claude Code gives up after 60 s with no answer or 5 minutes of silence. A tool that calls a model or takes that long belongs there. Closing Claude Code doesn't stop one.
+
+Tokens (`mcp_tokens.py`, `ClaudeCodeSection.jsx`, `/api/settings/claude-code`): one per athlete, until removed or replaced, shown once, SHA-256 kept in `mcp_tokens`. They carry the site password's fingerprint, so a reset cancels them. `/mcp` ignores login cookies and refuses any request with an `Origin` (a web page), and a token works nowhere else (2 Jan 2027).
+
 ## Nutrition
 
 Food is logged in the app (Nutrition tab: Day, Trends, Foods), not Garmin: Garmin's food log needs Connect+. app.db tables: `foods` (the ingredient library: per 100 g or 100 ml, named portions, optional density for g ↔ ml, a supplement `schedule` of `daily` | `key_days`), `meals` (components refer to ingredients by id + qty + portion, or hold an estimated item), `food_entries` (garmin.db `nutrition_food_log`'s column names; figures copied in by value and never recomputed; `food_id`/`amount`/`meal_id` record where an entry came from) and `nutrition_targets`. `food_library.py` scales amounts and handles ingredients and meals; correcting an ingredient corrects every meal using it, never a logged entry.
