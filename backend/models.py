@@ -549,6 +549,19 @@ class Invite(Base):
     created_at = Column(DateTime, server_default=func.now())
 
 
+class MCPToken(Base):
+    """The athlete's token for Claude Code (mcp_tokens.py), one each. Only its
+    SHA-256 is kept"""
+    __tablename__ = 'mcp_tokens'
+
+    user_id = Column(String, ForeignKey('users.id'), primary_key=True)
+    token_hash = Column(String, nullable=False, unique=True)
+    # The site password's fingerprint when it was made; NULL without password sign-in
+    password = Column(String)
+    created_at = Column(DateTime, nullable=False)  # UTC
+    last_used_at = Column(DateTime)  # UTC
+
+
 class AIKey(Base):
     """An AI provider's key an admin entered in the app (ai_keys.py). One for the
     whole server; a key set in the environment is used instead"""

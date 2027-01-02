@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { api } from '../api';
 import AIKeysSection from './AIKeysSection';
 import GarminKeySection from './GarminKeySection';
+import ClaudeCodeSection from './ClaudeCodeSection';
 import AIUsageSection from './AIUsageSection';
 import ShoesSection from './ShoesSection';
 import UsersSection from './UsersSection';
@@ -395,6 +396,8 @@ function SettingsModal({ isOpen, onClose, onOpenCoachingPrompt, onProfileChanged
               <ShoesSection />
 
               {user?.is_admin && <AIKeysSection />}
+
+              <ClaudeCodeSection />
 
               <AIUsageSection />
 

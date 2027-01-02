@@ -68,6 +68,8 @@ up for.
 - **Chat with the coach** about anything in your data. Standard (Sonnet 5.6) or
   Premium (Opus 5.6) per chat, with the model and estimated cost on each reply.
   Chats are saved and replayed with their full tool history.
+- **Use it from Claude Code**, with your own Claude subscription: the same coach and
+  tools ([how to connect](docs/claude-code.md)).
 - **Goals** with a feasibility check before you commit to one.
 - **Training plans** generated from your actual history: paces, volume and
   periodization are the coach's call, not hard-coded rules.
@@ -176,7 +178,8 @@ The app itself is free. Model calls are paid to Anthropic from your API key:
 each chat reply shows the model and its estimated cost, and **Settings → AI
 usage** totals the month by model and feature. Training plans use Opus; chat
 defaults to Sonnet, and the Free chat mode uses Gemini's free tier if you add a
-Gemini key. The Anthropic Console has your actual bill.
+Gemini key. The Anthropic Console has your actual bill. With a Claude subscription,
+you can chat [from Claude Code](docs/claude-code.md) instead.
 
 ### Looking after it
 
@@ -245,6 +248,8 @@ coachmydata/
 │   ├── mcp_tools.py          coach tool definitions
 │   ├── mcp_handler.py        coach tool handlers
 │   ├── plan_tools.py         plan-editing tools (plan_handler.py runs them)
+│   ├── coach_tools.py        every coach tool, for the chat and for Claude Code
+│   ├── mcp_server.py         the coach for Claude Code (/mcp)
 │   ├── coaching_prompt.py    coach system prompt, per primary sport
 │   ├── plan_generator.py     training plan generation
 │   ├── garmin_sync.py        runs garmin-givemydata for an athlete

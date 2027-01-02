@@ -83,6 +83,19 @@ export const api = {
     return this.send('DELETE', '/api/settings/garmin-key');
   },
 
+  // Claude Code's token. Only the answer to createClaudeCodeToken ever holds it
+  getClaudeCode() {
+    return this.send('GET', '/api/settings/claude-code');
+  },
+
+  createClaudeCodeToken() {
+    return this.send('POST', '/api/settings/claude-code');
+  },
+
+  removeClaudeCodeToken() {
+    return this.send('DELETE', '/api/settings/claude-code');
+  },
+
   // Sync endpoints
   async getSyncStatus() {
     const res = await fetch(`${API_URL}/api/sync/status`, { credentials: 'include' });

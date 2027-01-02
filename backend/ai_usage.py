@@ -27,6 +27,7 @@ FOOD = 'food'                    # food / label / meal estimates
 WORKOUT_FEEDBACK = 'workout_feedback'
 ACTIVITY_REPORT = 'activity_report'  # the chat's activity_coaching_report tool
 EXERCISE_GUIDE = 'exercise_guide'  # how-to cues for an exercise name (exercise_guide.py)
+CLAUDE_CODE = 'claude_code'      # only ever `via`: a tool Claude Code ran (mcp_server.py)
 
 _tag = contextvars.ContextVar('ai_usage_tag', default={})
 

@@ -8,6 +8,8 @@
     "Analyse this activity" report
   - [star-activities.md](design/star-activities.md): starring activities to keep
     them (now stored in app.db's `starred_activities`)
+- **[claude-code.md](claude-code.md)**: using the coach from Claude Code, on your own
+  Claude subscription
 - **[google-sign-in.md](google-sign-in.md)**: setting up Google sign-in for your
   own server
 - **[https.md](https.md)**: HTTPS certificates for your own server, for a public
